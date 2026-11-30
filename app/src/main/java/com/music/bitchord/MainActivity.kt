@@ -353,6 +353,7 @@ import com.music.bitchord.ui.screens.ExploreScreen
 import com.music.bitchord.ui.screens.LocalFolder
 import com.music.bitchord.ui.screens.LocalFolderState
 import com.music.bitchord.ui.screens.LocalFolderTab
+import com.music.bitchord.ui.screens.libraryLocalMusicItems
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -3949,7 +3950,7 @@ private fun BitChordApp(
                                 deviceItems = emptyList(),
                                 devicePlaylists = devicePlaylistItems,
                                 extraContent = {
-                                    com.music.bitchord.ui.screens.libraryLocalMusicItems(
+                                    libraryLocalMusicItems(
                                         folder = libraryFolder,
                                         state = libraryState0,
                                         songs = libraryTracks,
