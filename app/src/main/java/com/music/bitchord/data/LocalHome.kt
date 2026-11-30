@@ -72,6 +72,7 @@ object LocalHome {
                                 browseId = group.browseId,
                             )
                         },
+                        layout = ShelfLayout.VERTICAL,
                     ),
                 )
             }

@@ -117,6 +117,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import com.music.bitchord.data.LocalGenre
 import com.music.bitchord.data.LocalExplore
+import com.music.bitchord.data.LocalNewReleases
+import com.music.bitchord.data.NewRelease
 import com.music.bitchord.data.LocalGenres
 import com.music.bitchord.data.LocalHome
 
@@ -1890,7 +1892,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = false
         _homePendingShelves.value = 0
-        viewModelScope.launch { _home.value = buildLocalHome() }
+        viewModelScope.launch {
+            _home.value = buildLocalHome()
+            loadTopPicks(listenerKey(), rebuild = false)
+        }
     }
 
     // ---- Explore: the genres of the files on this device ----
@@ -1908,7 +1913,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val songs = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-        val genres = LocalGenres.load(context, songs)
+        // Genres are not listed any more; Explore is discovery.
+        val genres = emptyList<LocalGenre>()
+        loadNewReleases(songs)
         val ranked = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME).songs }.getOrDefault(emptyList())
         val explore = LocalExplore.build(songs, genres, ranked)
         localExploreCards = explore.collections
@@ -1917,6 +1924,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             UiState.Error(text(R.string.no_tracks_here))
         } else {
             UiState.Success(explore.sections)
+        }
+    }
+
+    private val _newReleases = MutableStateFlow<UiState<List<NewRelease>>>(UiState.Loading)
+    val newReleases: StateFlow<UiState<List<NewRelease>>> = _newReleases.asStateFlow()
+    private var newReleasesJob: Job? = null
+
+    private fun loadNewReleases(songs: List<Song>) {
+        newReleasesJob?.cancel()
+        _newReleases.value = UiState.Loading
+        newReleasesJob = viewModelScope.launch {
+            val found = runCatching { LocalNewReleases.load(songs) }.getOrDefault(emptyList())
+            _newReleases.value = if (found.isEmpty()) {
+                UiState.Error("No new releases found for the artists on this device. Check your connection and pull down to refresh.")
+            } else {
+                UiState.Success(found)
+            }
         }
     }
 
@@ -2047,6 +2071,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshHome(identity: String?) {
         val built = buildLocalHome()
         if (built is UiState.Success) _home.value = built
+        loadTopPicks(identity, rebuild = true)
     }
 
     /**

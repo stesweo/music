@@ -354,6 +354,7 @@ import com.music.bitchord.ui.screens.LocalFolder
 import com.music.bitchord.ui.screens.LocalFolderState
 import com.music.bitchord.ui.screens.LocalFolderTab
 import com.music.bitchord.ui.screens.libraryLocalMusicItems
+import com.music.bitchord.ui.screens.newReleaseItems
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -898,6 +899,7 @@ private fun BitChordApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
+    val newReleases by viewModel.newReleases.collectAsStateWithLifecycle()
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
@@ -3620,10 +3622,10 @@ private fun BitChordApp(
                                 onLoadMore = null,
                                 loadingMore = false,
                                 recentlyPlayedLoading = false,
-                                topPicks = null,
-                                topPicksLoading = false,
-                                onTopPickClick = null,
-                                onMoodClick = null,
+                                topPicks = topPicks,
+                                topPicksLoading = topPicksLoading,
+                                onTopPickClick = openTopPick,
+                                onMoodClick = playMood,
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion,
@@ -3677,6 +3679,16 @@ private fun BitChordApp(
                                 )
                             } ?: ExploreScreen(
                                 state = localGenres,
+                                extraContent = {
+                                    newReleaseItems(newReleases) { release ->
+                                        viewModel.openDetail(
+                                            browseId = release.browseId,
+                                            title = release.title,
+                                            subtitle = release.artist + " · " + release.kind,
+                                            thumbnailUrl = release.thumbnailUrl,
+                                        )
+                                    }
+                                },
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openLocalExplore,
                                 onRetry = {
@@ -4211,23 +4223,6 @@ private fun BitChordApp(
                         // None on Settings or the pages opened from it: those are
                         // about the account, and the photo would only reopen them.
                         if (!(route != null && AppRoute.Settings in navigator)) {
-                            // Left of the account photo, and only on Library itself:
-                            // a history is a record of what was played, which reads
-                            // as that tab's business rather than every tab's.
-                            if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
-                                IconButton(
-                                    onClick = {
-                                        navigator.push(AppRoute.History)
-                                        viewModel.loadHistory()
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.History,
-                                        contentDescription = stringResource(R.string.listening_history),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
                             // Left of the account photo, and only on a Library
                             // "Show all" grid — the same control the Downloads
                             // folder offers (see `LocalSearchField`), adapted to

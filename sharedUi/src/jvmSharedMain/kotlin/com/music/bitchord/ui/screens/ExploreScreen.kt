@@ -68,6 +68,8 @@ fun ExploreScreen(
     modifier: Modifier = Modifier,
     /** The big "Explore" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
+    /** More rows between the heading and the grid. */
+    extraContent: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
 ) {
     PullToRefresh(
         refreshing = refreshing,
@@ -99,6 +101,7 @@ fun ExploreScreen(
                         )
                     }
                 }
+                extraContent?.invoke(this)
                 when (state) {
                     UiState.Loading -> item { ExploreSkeletonRows(columns) }
                     is UiState.Error -> item {

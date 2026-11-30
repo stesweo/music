@@ -102,7 +102,7 @@ object LocalGroups {
             ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
             GENRE -> folderSongs.filter { LocalGenres.has(group.name, it) }.sortedByTitle()
-            else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()
+            else -> folderSongs.filter { song -> group.name in artistNames(song) }.sortedByTitle()
         }
     }
 
@@ -166,9 +166,28 @@ object LocalGroups {
      * a picture of whoever made it, so the page opens on a placeholder.
      */
     fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
-        songs.groupBy { it.artist }
-            .map { (name, group) -> artist(folderId, name, group) }
+        songs.flatMap { song -> artistNames(song).map { name -> name to song } }
+            .groupBy({ it.first }, { it.second })
+            .map { (name, group) -> artist(folderId, name, group.distinctBy { it.videoId }) }
             .sortedBy { it.title.lowercase(Locale.ROOT) }
+
+    private val ARTIST_SEPARATORS = Regex(
+        """\s*(?:,|;|\s&\s|\s(?:feat\.?|ft\.?|featuring|with|x)\s)\s*""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * The artists a track is credited to, one by one: "A, B & C" and "A feat. B"
+     * are each a list of names, so a collaboration is filed under every one of
+     * them rather than as an artist of its own.
+     */
+    fun artistNames(song: Song): List<String> {
+        val names = song.artist.split(ARTIST_SEPARATORS)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+        return names.ifEmpty { listOf(song.artist) }
+    }
 
     /**
      * The Folders tab: every directory on the device holding any of [songs],

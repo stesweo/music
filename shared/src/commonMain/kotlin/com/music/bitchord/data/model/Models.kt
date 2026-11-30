@@ -500,6 +500,9 @@ enum class ShelfLayout {
 
     /** Widescreen cards for music videos. */
     VIDEO,
+
+    /** One row per item, all of them, down the page rather than along it. */
+    VERTICAL,
 }
 
 /** The signed-in Google account, as YouTube Music reports it. */

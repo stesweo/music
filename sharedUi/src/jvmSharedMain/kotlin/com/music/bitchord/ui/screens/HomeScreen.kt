@@ -284,7 +284,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
-            if (shelf.layout == ShelfLayout.LIST ||
+            if (shelf.layout == ShelfLayout.VERTICAL) {
+                Column(Modifier.padding(bottom = 26.dp)) {
+                    RecentSectionHeader(
+                        title = localizeShelfTitle(shelf.title),
+                        subtitle = localizeShelfSubtitle(shelf.subtitle),
+                    )
+                    shelf.items.forEach { item ->
+                        Box(Modifier.padding(horizontal = PAGE_GUTTER)) {
+                            CompactTrackRow(
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                thumbnailUrl = item.thumbnailUrl,
+                                onClick = { openItem(item) },
+                                onLongPress = onItemLongPress?.let { { it(item) } },
+                            )
+                        }
+                    }
+                }
+            } else if (shelf.layout == ShelfLayout.LIST ||
                 (index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true))
             ) {
                 RecentShelf(
