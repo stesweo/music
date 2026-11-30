@@ -240,13 +240,6 @@ private fun ColumnScope.NamePage(
     )
     Spacer(Modifier.height(12.dp))
     NameField(value = name, onValueChange = onNameChange, onDone = onNext)
-    Spacer(Modifier.height(10.dp))
-    Text(
-        text = stringResource(R.string.onboarding_name_footer),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Color.White.copy(alpha = 0.55f),
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
     Spacer(Modifier.height(28.dp))
     PillButton(
         label = stringResource(R.string.onboarding_next),
