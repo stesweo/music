@@ -108,7 +108,7 @@
     <string name="artists">Artists</string>
     <string name="albums">Albums</string>
     <string name="no_album_metadata">None of these tracks say what album they are from.</string>
-    <string name="search_empty">Search millions of songs on YouTube Music.</string>
+    <string name="search_empty">Search the music on this device.</string>
     <string name="recent_searches">Recent searches</string>
     <string name="clear">Clear</string>
     <string name="search_hint">Artists, Songs, Lyrics and More</string>
@@ -975,7 +975,7 @@
         <item quantity="one">%1$d month of listening</item>
         <item quantity="other">%1$d months of listening</item>
     </plurals>
-    <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
+    <string name="no_local_albums">Nothing here belongs to an album yet.</string>
     <string name="play_your_replay">Play your Replay</string>
     <string name="counted_on_device_with_bitchord">Counted on this device with BitChord</string>
     <string name="this_month">This month</string>
