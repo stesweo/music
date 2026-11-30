@@ -1055,6 +1055,18 @@ private fun BitChordApp(
     val localLibraryState by viewModel.localLibrary.collectAsStateWithLifecycle()
     val localLibrarySongs = (localLibraryState as? UiState.Success)?.data.orEmpty()
     // The device's directories sit with the playlists, each opening as a page of its files.
+    // Search's Library categories: the artists and albums whose names match the query.
+    val searchTerm = query.trim()
+    val libraryArtistHits = remember(localLibrarySongs, searchTerm) {
+        if (searchTerm.isEmpty()) emptyList()
+        else LocalGroups.artistsOf("local:all", localLibrarySongs).filter { it.title.contains(searchTerm, ignoreCase = true) }
+    }
+    val libraryAlbumHits = remember(localLibrarySongs, searchTerm) {
+        if (searchTerm.isEmpty()) emptyList()
+        else LocalGroups.albumsOf("local:all", localLibrarySongs, emptyList()).filter {
+            it.title.contains(searchTerm, ignoreCase = true) || it.subtitle.contains(searchTerm, ignoreCase = true)
+        }
+    }
     val libraryFolderGroups = remember(localLibrarySongs) {
         LocalGroups.foldersOf("local:all", localLibrarySongs)
     }
@@ -3837,6 +3849,16 @@ private fun BitChordApp(
                                 showField = false,
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
+                                libraryArtists = libraryArtistHits.map {
+                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, "${it.songs.size} songs", it.thumbnailUrl, BrowseType.ARTIST)
+                                },
+                                libraryAlbums = libraryAlbumHits.map {
+                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, it.subtitle, it.thumbnailUrl, BrowseType.ALBUM)
+                                },
+                                onLibraryBrowseClick = { item ->
+                                    (libraryArtistHits + libraryAlbumHits).firstOrNull { it.browseId == item.browseId }
+                                        ?.let(viewModel::openLocalGroup)
+                                },
                                 searchingAddons = searchSource == SearchSource.ADDONS,
                                 addonResults = addonResults,
                                 isBlocked = { song ->

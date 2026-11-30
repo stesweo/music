@@ -161,6 +161,10 @@ fun SearchScreen(
     onAddonHistoryClear: () -> Unit = {},
     /** The Library source's tracks for [query]; null while nothing is typed. */
     libraryResults: UiState<List<Song>>? = null,
+    /** The device's artists and albums that match the query, for the Library source's categories. */
+    libraryArtists: List<BrowseItem> = emptyList(),
+    libraryAlbums: List<BrowseItem> = emptyList(),
+    onLibraryBrowseClick: (BrowseItem) -> Unit = {},
     /** Files on the device are a running order to play through, not a station seed. */
     onLibrarySongClick: (List<Song>, Int) -> Unit = onSongClick,
     /**
@@ -192,6 +196,7 @@ fun SearchScreen(
     // MainViewModel.suggestions. Nothing below it is worth showing while it is
     // up: the results are for whatever was searched before this edit began,
     // and so are the filter tabs above them.
+    var libraryCategory by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     val suggesting = suggestions.isNotEmpty() && !searchingLibrary && !searchingAddons
     // Live media results arrive from the parallel typeahead pipeline; show
     // them only while the user is still typing (suggestions visible), so they
@@ -248,6 +253,18 @@ fun SearchScreen(
             // They are YouTube's categories, so the Library source has none.
             // The same selector as the sources above it and a folder's tabs, so
             // the app has one look for "pick one of these".
+            if (searchingLibrary && libraryResults is UiState.Success && query.isNotBlank()) {
+                PillSegmentedControl(
+                    options = listOf(
+                        "Songs (${libraryResults.data.size})",
+                        "Artists (${libraryArtists.size})",
+                        "Albums (${libraryAlbums.size})",
+                    ),
+                    selectedIndex = libraryCategory,
+                    onSelect = { libraryCategory = it },
+                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 6.dp),
+                )
+            }
             if (results != null && !suggesting && !searchingLibrary && !searchingAddons) {
                 PillSegmentedControl(
                     options = SearchFilter.entries.map { it.label },
@@ -264,6 +281,24 @@ fun SearchScreen(
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {
+                searchingLibrary && libraryResults is UiState.Success && query.isNotBlank() && libraryCategory != 0 -> {
+                    val hits = if (libraryCategory == 1) libraryArtists else libraryAlbums
+                    if (hits.isEmpty()) {
+                        item(key = "library:category-empty") {
+                            MessageState(
+                                if (libraryCategory == 1) "No artists match \"${query.trim()}\"" else "No albums match \"${query.trim()}\"",
+                            )
+                        }
+                    } else {
+                        items(hits.size, key = { "library:category:" + hits[it].browseId }) { index ->
+                            BrowseRow(
+                                item = hits[index],
+                                onClick = { onLibraryBrowseClick(hits[index]) },
+                                onLongPress = null,
+                            )
+                        }
+                    }
+                }
                 searchingLibrary || searchingAddons -> librarySearchResults(
                     query = query.trim(),
                     results = if (searchingAddons) addonResults else libraryResults,
