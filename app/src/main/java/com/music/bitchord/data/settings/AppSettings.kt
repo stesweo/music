@@ -1057,10 +1057,12 @@ object AppSettings {
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
-        smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        // Automix (and its art / mini-player transitions) has been removed:
+        // whatever an older install stored, it stays off.
+        smartFadeEnabled.value = false
         _autoMixArtwork.value = AutoMixArtworkPreferences(
-            artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
-            miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
+            artTransition = false,
+            miniPlayerTransition = false,
         )
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         automixPerformanceMode.value = runCatching {
@@ -1387,37 +1389,15 @@ object AppSettings {
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
     }
 
-    fun setSmartFadeEnabled(value: Boolean) {
-        if (smartFadeEnabled.value != value) {
-            val previous = _autoMixArtwork.value
-            _autoMixArtwork.value = previous.copy(
-                skipArtworkThrough = artworkCutoff(previous.skipArtworkThrough),
-                skipMiniThrough = artworkCutoff(previous.skipMiniThrough),
-            )
-        }
-        smartFadeEnabled.value = value
-        prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
-    }
+    /** Automix was removed: the switch is kept only so existing callers compile, and does nothing. */
+    @Suppress("UNUSED_PARAMETER")
+    fun setSmartFadeEnabled(value: Boolean) = Unit
 
-    fun setAutoMixArtTransition(value: Boolean) {
-        val previous = _autoMixArtwork.value
-        if (previous.artTransition == value) return
-        _autoMixArtwork.value = previous.copy(
-            artTransition = value,
-            skipArtworkThrough = artworkCutoff(previous.skipArtworkThrough),
-        )
-        prefs.edit().putBoolean(KEY_AUTOMIX_ART_TRANSITION, value).apply()
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun setAutoMixArtTransition(value: Boolean) = Unit
 
-    fun setAutoMixMiniPlayerTransition(value: Boolean) {
-        val previous = _autoMixArtwork.value
-        if (previous.miniPlayerTransition == value) return
-        _autoMixArtwork.value = previous.copy(
-            miniPlayerTransition = value,
-            skipMiniThrough = artworkCutoff(previous.skipMiniThrough),
-        )
-        prefs.edit().putBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, value).apply()
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun setAutoMixMiniPlayerTransition(value: Boolean) = Unit
 
     // At either edge, skip the generation already in flight. Even a rapid
     // off/on round trip cannot revive the artwork on a renderer just mounting.
