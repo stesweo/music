@@ -5534,6 +5534,14 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                onMoreLike = if (target.type == BrowseType.ARTIST) {
+                    {
+                        browseActions = null
+                        viewModel.openMoreLike(target.title, target.browseId, target.thumbnailUrl)
+                    }
+                } else {
+                    null
+                },
                 onOpen = target.browseId
                     ?.takeIf { target.fromCard }
                     ?.let { id ->

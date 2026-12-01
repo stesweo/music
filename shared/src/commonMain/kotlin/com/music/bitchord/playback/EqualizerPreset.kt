@@ -25,6 +25,8 @@ enum class EqualizerPreset(vararg val bandsDb: Float) {
     TREBLE_CUT(0f, 0f, 0f, 0f, -1.5f, -3.5f, -5f),
     LOUDNESS(6f, 3.5f, 0f, -1.5f, -1f, 2f, 5f),
     SPOKEN_WORD(-5f, -2.5f, 1.5f, 4f, 3.5f, 1.5f, -2f),
+    // The ten-band "Pop" curve (31 Hz to 16 kHz) read off at this equaliser's seven centres.
+    POP(4.4f, 5.1f, 2f, 0f, 0f, 0.9f, 2.7f),
     ELECTRONIC(5f, 3f, -1f, 0f, 1f, 3f, 4f),
     ROCK(4f, 2.5f, -1f, -1.5f, 1f, 3f, 3.5f),
     HIP_HOP(6f, 4f, 0.5f, -1f, 0.5f, 2f, 2.5f),
@@ -32,6 +34,7 @@ enum class EqualizerPreset(vararg val bandsDb: Float) {
     CLASSICAL(3f, 2f, 0f, 0f, 1f, 2.5f, 3f),
     SMALL_SPEAKERS(5f, 4f, 2f, 0.5f, 0f, -1f, -2f),
     LATE_NIGHT(3f, 1f, 0f, 1.5f, 1f, -1f, -3f),
+
     CUSTOM,
     ;
 

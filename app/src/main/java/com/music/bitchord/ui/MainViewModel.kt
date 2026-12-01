@@ -75,6 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -117,6 +118,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import com.music.bitchord.data.LocalGenre
 import com.music.bitchord.data.LocalExplore
+import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.LocalNewReleases
 import com.music.bitchord.data.NewRelease
 import com.music.bitchord.data.LocalGenres
@@ -3172,6 +3174,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             songs = if (group.songs.isEmpty()) UiState.Error(text(R.string.no_tracks_here)) else UiState.Success(group.songs),
             type = group.type,
         )
+    }
+
+    /**
+     * "More like …": a page of songs in the vein of an artist's own. The artist's
+     * top tracks each seed a radio, and what comes back — minus the artist's own
+     * songs — is dealt out round by round so no one seed fills the page.
+     * [browseId] is the artist's page when the menu knows it; a device artist
+     * has none, so the name is looked up instead.
+     */
+    fun openMoreLike(artist: String, browseId: String?, thumbnailUrl: String?) {
+        val pageId = "morelike:$artist"
+        if (_detailStack.value.lastOrNull()?.browseId == pageId) return
+        _detailStack.value += DetailPage(
+            browseId = pageId,
+            title = "More like $artist",
+            subtitle = "Music discovery",
+            thumbnailUrl = thumbnailUrl,
+            songs = UiState.Loading,
+            type = BrowseType.PLAYLIST,
+        )
+        viewModelScope.launch {
+            val found = runCatching {
+                val id = browseId?.takeIf { !it.startsWith("local:") }
+                    ?: YtMusicRepository.findArtistPageId(artist).getOrNull()
+                val seeds = id?.let { YtMusicRepository.artistLanding(it).getOrNull() }?.songs.orEmpty().take(4)
+                val lists = coroutineScope {
+                    seeds.map { seed -> async { YtMusicRepository.radio(seed.videoId).getOrNull().orEmpty() } }.awaitAll()
+                }
+                val lowered = artist.lowercase()
+                val dealt = ArrayList<Song>()
+                val longest = lists.maxOfOrNull { it.size } ?: 0
+                for (round in 0 until longest) lists.forEach { list -> list.getOrNull(round)?.let(dealt::add) }
+                dealt
+                    .filterNot { it.artist.lowercase().contains(lowered) }
+                    .distinctBy { it.videoId }
+                    .take(80)
+            }.getOrDefault(emptyList())
+            val state = if (found.isEmpty()) {
+                UiState.Error("Couldn't find similar music. Check your connection and try again.")
+            } else {
+                UiState.Success(found)
+            }
+            _detailStack.value = _detailStack.value.map { if (it.browseId == pageId) it.copy(songs = state) else it }
+        }
     }
 
     /** Renames an open page in place — a device playlist, whose title is the store's. */

@@ -112,6 +112,8 @@ fun BrowseActionsMenu(
     onAddToPlaylists: (() -> Unit)? = null,
     /** Null where the menu was opened from the page it would navigate to. */
     onOpen: (() -> Unit)? = null,
+    /** Artists only: a page of music in the same vein. */
+    onMoreLike: (() -> Unit)? = null,
     onDownloadAll: (() -> Unit)? = null,
     /**
      * Shares the release's own YouTube Music link — the album/playlist
@@ -192,6 +194,9 @@ fun BrowseActionsMenu(
                         onClick = it,
                     )
                 }
+            }
+            onMoreLike?.let {
+                ActionRow(SfIcons.Radio, "More like ${target.title}", onClick = it)
             }
             ActionRow(
                 SfIcons.PlayNext,
