@@ -172,11 +172,20 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // by [Song.toMediaItem], so it has to be open before the restart
         // snapshot below is turned back into queue items.
         OriginalVersion.init(this)
-        // What's already saved to Downloads, so the song menu can say so
-        // without a media-store query per row.
-        Downloads.init(this)
-        // After both of the things a check reads: the setting and the record.
-        PlaylistSync.init(this)
+        // What's already saved to Downloads, and the playlist sync that reads
+        // it. Both parsed on their own thread: [Downloads.init] decodes three
+        // JSON blobs whose size follows the size of someone's download library,
+        // and doing that between process start and the first frame is a cost
+        // that only grows with use.
+        //
+        // Started here rather than in [backgroundInit] because PlaylistSync
+        // reads a setting as well as the record, so it has to follow
+        // [AppSettings.init] above; joined below, so everything after startup —
+        // including the orphan reclamation, which treats the record as its list
+        // of live files — still sees a fully loaded one.
+        val recordInit = thread(name = "startup-records") {
+            Downloads.init(this)
+        }
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
         com.music.bitchord.data.backup.DriveBackup.init(this)
@@ -212,6 +221,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         }
         // Initialize LastFM with saved settings if available
         initLastfm()
+        recordInit.join()
+        // Deliberately still on the main thread: init registers a lifecycle
+        // observer, and Android refuses addObserver off it. The join above is
+        // what lets it read a record that is already loaded rather than racing
+        // the decode.
+        PlaylistSync.init(this)
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
         backgroundInit.join()
