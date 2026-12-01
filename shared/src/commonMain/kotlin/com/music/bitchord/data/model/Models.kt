@@ -503,9 +503,6 @@ enum class ShelfLayout {
 
     /** One row per item, all of them, down the page rather than along it. */
     VERTICAL,
-
-    /** Artists as round pictures with their name under them, three to a row. */
-    ARTISTS,
 }
 
 /** The signed-in Google account, as YouTube Music reports it. */

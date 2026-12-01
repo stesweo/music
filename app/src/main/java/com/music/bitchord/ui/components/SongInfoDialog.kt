@@ -24,8 +24,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.compactCount
@@ -161,54 +159,20 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
 @Composable
 private fun SongInfoStandardRows(info: SongInfo?, song: Song) {
     val unavailable = stringResource(R.string.song_info_unavailable)
-    // The year alone, even where the source gave a full date.
-    val year = info?.releaseYear?.takeIf { it.isNotBlank() }
-        ?: info?.releaseDate?.let { Regex("""\b(1[89]\d\d|20\d\d)\b""").find(it)?.value }
-    // Stats for nerds: what the decoder is being fed, known while this song is the one playing.
-    val playing by NerdStats.current.collectAsStateWithLifecycle()
-    val stats = playing?.takeIf { it.mediaId == null || it.mediaId == song.videoId }
-    val nerdRows = buildList {
-        if (stats != null) {
-            stats.sourceName?.let { add("Source" to it) }
-            stats.mimeType?.let { add("Codec" to it) }
-            stats.container?.let { add("Container" to it) }
-            stats.bitrateKbps?.let { add("Bitrate" to "$it kbps") }
-            stats.sampleRateHz?.let { add("Sample rate" to "$it Hz") }
-            stats.bitDepth?.let { add("Bit depth" to "$it-bit") }
-            stats.channels?.let { add("Channels" to it.toString()) }
-            stats.pcmDataRateKbps?.let { add("PCM data rate" to "$it kbps") }
-            stats.claimed?.summary?.let { add("Source claimed" to it) }
-            val quality = when {
-                stats.isHiRes -> "Hi-Res Lossless"
-                stats.isLossless -> "Lossless"
-                stats.isDolbyAtmos -> "Dolby Atmos"
-                stats.isHiQuality -> "Hi-Quality"
-                else -> null
-            }
-            quality?.let { add("Quality" to it) }
-            if (stats.downgraded) add("Downgraded" to "Yes")
-        }
-    }
-    val rows = listOf<Pair<String, String?>>(
-        stringResource(R.string.song_info_album) to (info?.album ?: song.albumName),
-        stringResource(R.string.song_info_release_year) to year,
+    val rows = listOf(
+        R.string.song_info_album to (info?.album ?: song.albumName),
+        R.string.song_info_release_date to (info?.releaseDate ?: info?.releaseYear),
+        R.string.song_info_views to info?.views?.let(::compactCount),
+        R.string.song_info_likes to info?.likes,
+        R.string.song_info_comments to info?.comments,
     )
     Column {
         rows.forEachIndexed { index, (label, value) ->
             if (index > 0) AlertRule(Modifier.padding(start = 16.dp))
             SongInfoRow(
-                label = label,
+                label = stringResource(label),
                 value = value ?: unavailable.takeIf { info != null },
             )
-        }
-        AlertRule(Modifier.padding(start = 16.dp))
-        SongInfoRow(
-            label = stringResource(R.string.song_info_nerd_stats),
-            value = if (nerdRows.isEmpty()) stringResource(R.string.song_info_nerd_stats_idle) else "",
-        )
-        nerdRows.forEach { (label, value) ->
-            AlertRule(Modifier.padding(start = 16.dp))
-            SongInfoRow(label = label, value = value)
         }
     }
 }

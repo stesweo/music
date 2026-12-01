@@ -45,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -237,10 +236,7 @@ fun rememberLocalFolderGroups(
     tab: LocalFolderTab,
     songs: List<Song>,
     query: String,
-): List<LocalGroup> {
-    // Artist pictures arrive after the list is first drawn: rebuild when they do.
-    val photoVersion by com.music.bitchord.data.LocalArtistPhotos.version.collectAsState()
-    return remember(browseId, tab, songs, folder.collections, folder.playlists, query, photoVersion) {
+): List<LocalGroup> = remember(browseId, tab, songs, folder.collections, folder.playlists, query) {
     fun LocalGroup.matches() = query.isBlank() ||
         title.contains(query, ignoreCase = true) ||
         subtitle.contains(query, ignoreCase = true)
@@ -250,7 +246,6 @@ fun rememberLocalFolderGroups(
         LocalFolderTab.ALBUMS -> LocalGroups.albumsOf(browseId, songs, folder.collections).filter { it.matches() }
         LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
         LocalFolderTab.FOLDERS -> LocalGroups.foldersOf(browseId, songs).filter { it.matches() }
-    }
     }
 }
 

@@ -112,6 +112,8 @@ fun BrowseActionsMenu(
     onAddToPlaylists: (() -> Unit)? = null,
     /** Null where the menu was opened from the page it would navigate to. */
     onOpen: (() -> Unit)? = null,
+    /** Artists only: a page of music in the same vein. */
+    onMoreLike: (() -> Unit)? = null,
     onDownloadAll: (() -> Unit)? = null,
     /**
      * Shares the release's own YouTube Music link — the album/playlist
@@ -151,8 +153,6 @@ fun BrowseActionsMenu(
      */
     onRenameInSheet: (() -> Unit)? = null,
     startRenaming: Boolean = false,
-    /** Set on an artist's menu: opens the page of songs like theirs. */
-    onMoreLike: (() -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf(startRenaming) }
     var confirmingDelete by remember { mutableStateOf(false) }

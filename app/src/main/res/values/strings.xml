@@ -350,11 +350,11 @@
     <string name="eq_preset_electronic">Electronic</string>
     <string name="eq_preset_rock">Rock</string>
     <string name="eq_preset_hip_hop">Hip-hop</string>
+    <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_jazz">Jazz</string>
     <string name="eq_preset_classical">Classical</string>
     <string name="eq_preset_small_speakers">Small speakers</string>
     <string name="eq_preset_late_night">Late night</string>
-    <string name="eq_preset_pop">Pop</string>
     <string name="eq_preset_custom">Custom</string>
     <string name="show_best_part">Best Part button</string>
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
@@ -1335,9 +1335,6 @@
     <string name="song_info">Song Info</string>
     <string name="song_info_album">Album</string>
     <string name="song_info_release_date">Release date</string>
-    <string name="song_info_release_year">Release year</string>
-    <string name="song_info_nerd_stats">Stats for nerds</string>
-    <string name="song_info_nerd_stats_idle">Shown while this song plays</string>
     <string name="song_info_views">Plays / views</string>
     <string name="song_info_likes">Likes</string>
     <string name="song_info_comments">Comments</string>

@@ -75,6 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -117,8 +118,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import com.music.bitchord.data.LocalGenre
 import com.music.bitchord.data.LocalExplore
-import com.music.bitchord.data.DiscoveryShelf
-import com.music.bitchord.data.LocalDiscovery
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.LocalNewReleases
+import com.music.bitchord.data.NewRelease
 import com.music.bitchord.data.LocalGenres
 import com.music.bitchord.data.LocalHome
 
@@ -1580,8 +1582,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        // Pictures saved by an earlier run show from the first frame.
-        com.music.bitchord.data.LocalArtistPhotos.init(getApplication())
         Connectivity.start(getApplication())
         startSearchPipeline()
         startSuggestPipeline()
@@ -1886,17 +1886,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return UiState.Success(home.shelves)
     }
 
-    /** Downloads pictures of the artists on this device that don't have one saved yet. */
-    private fun fetchLocalArtistPhotos() {
-        val context = getApplication<Application>()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val songs = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val names = songs.flatMap { LocalGroups.artistNames(it) }
-            com.music.bitchord.data.LocalArtistPhotos.init(context)
-            com.music.bitchord.data.LocalArtistPhotos.fetchMissing(context, names)
-        }
-    }
-
     fun loadHome() {
         homeLoadGeneration.incrementAndGet()
         _home.value = UiState.Loading
@@ -1907,7 +1896,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homePendingShelves.value = 0
         viewModelScope.launch {
             _home.value = buildLocalHome()
-            fetchLocalArtistPhotos()
+            loadTopPicks(listenerKey(), rebuild = false)
         }
     }
 
@@ -1928,7 +1917,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val songs = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
         // Genres are not listed any more; Explore is discovery.
         val genres = emptyList<LocalGenre>()
-        loadDiscovery(songs)
+        loadNewReleases(songs)
         val ranked = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME).songs }.getOrDefault(emptyList())
         val explore = LocalExplore.build(songs, genres, ranked)
         localExploreCards = explore.collections
@@ -1940,40 +1929,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private val _discovery = MutableStateFlow<UiState<List<DiscoveryShelf>>>(UiState.Loading)
+    private val _newReleases = MutableStateFlow<UiState<List<NewRelease>>>(UiState.Loading)
+    val newReleases: StateFlow<UiState<List<NewRelease>>> = _newReleases.asStateFlow()
+    private var newReleasesJob: Job? = null
 
-    /** Songs from outside this device that are like the ones on it, a shelf per song they are like. */
-    val discovery: StateFlow<UiState<List<DiscoveryShelf>>> = _discovery.asStateFlow()
-    private var discoveryJob: Job? = null
-
-    private fun loadDiscovery(songs: List<Song>) {
-        discoveryJob?.cancel()
-        _discovery.value = UiState.Loading
-        discoveryJob = viewModelScope.launch {
-            val found = runCatching { LocalDiscovery.load(songs) }.getOrDefault(emptyList())
-            _discovery.value = if (found.isEmpty()) {
-                UiState.Error("Couldn't find songs like yours right now. Check your connection and pull down to refresh.")
-            } else {
-                UiState.Success(found)
-            }
-        }
-    }
-
-    private val _moreLike = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
-
-    /** The "More like <artist>" page: songs like the ones that artist made. */
-    val moreLike: StateFlow<UiState<List<Song>>> = _moreLike.asStateFlow()
-    private var moreLikeJob: Job? = null
-
-    fun loadMoreLike(artist: String, artistSongs: List<Song>) {
-        moreLikeJob?.cancel()
-        _moreLike.value = UiState.Loading
-        moreLikeJob = viewModelScope.launch {
-            val context = getApplication<Application>()
-            val device = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val found = runCatching { LocalDiscovery.moreLike(artist, artistSongs, device) }.getOrDefault(emptyList())
-            _moreLike.value = if (found.isEmpty()) {
-                UiState.Error("Couldn't find songs like $artist right now. Check your connection and try again.")
+    private fun loadNewReleases(songs: List<Song>) {
+        newReleasesJob?.cancel()
+        _newReleases.value = UiState.Loading
+        newReleasesJob = viewModelScope.launch {
+            val found = runCatching { LocalNewReleases.load(songs) }.getOrDefault(emptyList())
+            _newReleases.value = if (found.isEmpty()) {
+                UiState.Error("No new releases found for the artists on this device. Check your connection and pull down to refresh.")
             } else {
                 UiState.Success(found)
             }
@@ -3208,6 +3174,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             songs = if (group.songs.isEmpty()) UiState.Error(text(R.string.no_tracks_here)) else UiState.Success(group.songs),
             type = group.type,
         )
+    }
+
+    /**
+     * "More like …": a page of songs in the vein of an artist's own. The artist's
+     * top tracks each seed a radio, and what comes back — minus the artist's own
+     * songs — is dealt out round by round so no one seed fills the page.
+     * [browseId] is the artist's page when the menu knows it; a device artist
+     * has none, so the name is looked up instead.
+     */
+    fun openMoreLike(artist: String, browseId: String?, thumbnailUrl: String?) {
+        val pageId = "morelike:$artist"
+        if (_detailStack.value.lastOrNull()?.browseId == pageId) return
+        _detailStack.value += DetailPage(
+            browseId = pageId,
+            title = "More like $artist",
+            subtitle = "Music discovery",
+            thumbnailUrl = thumbnailUrl,
+            songs = UiState.Loading,
+            type = BrowseType.PLAYLIST,
+        )
+        viewModelScope.launch {
+            val found = runCatching {
+                val id = browseId?.takeIf { !it.startsWith("local:") }
+                    ?: YtMusicRepository.findArtistPageId(artist).getOrNull()
+                val seeds = id?.let { YtMusicRepository.artistLanding(it).getOrNull() }?.songs.orEmpty().take(4)
+                val lists = coroutineScope {
+                    seeds.map { seed -> async { YtMusicRepository.radio(seed.videoId).getOrNull().orEmpty() } }.awaitAll()
+                }
+                val lowered = artist.lowercase()
+                val dealt = ArrayList<Song>()
+                val longest = lists.maxOfOrNull { it.size } ?: 0
+                for (round in 0 until longest) lists.forEach { list -> list.getOrNull(round)?.let(dealt::add) }
+                dealt
+                    .filterNot { it.artist.lowercase().contains(lowered) }
+                    .distinctBy { it.videoId }
+                    .take(80)
+            }.getOrDefault(emptyList())
+            val state = if (found.isEmpty()) {
+                UiState.Error("Couldn't find similar music. Check your connection and try again.")
+            } else {
+                UiState.Success(found)
+            }
+            _detailStack.value = _detailStack.value.map { if (it.browseId == pageId) it.copy(songs = state) else it }
+        }
     }
 
     /** Renames an open page in place — a device playlist, whose title is the store's. */

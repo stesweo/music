@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -72,15 +70,6 @@ fun ExploreScreen(
     showTitle: Boolean = true,
     /** More rows between the heading and the grid. */
     extraContent: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
-    /**
-     * Songs from outside the device that are like the ones on it, a shelf each:
-     * null while there are none to show (see [discoveryLoading], [discoveryMessage]).
-     */
-    discoveryShelves: List<HomeShelf>? = null,
-    discoveryLoading: Boolean = false,
-    discoveryMessage: String? = null,
-    onDiscoveryClick: (ShelfItem, String) -> Unit = { _, _ -> },
-    onDiscoveryLongPress: ((ShelfItem) -> Unit)? = null,
 ) {
     PullToRefresh(
         refreshing = refreshing,
@@ -113,28 +102,6 @@ fun ExploreScreen(
                     }
                 }
                 extraContent?.invoke(this)
-                if (discoveryShelves != null || discoveryLoading || discoveryMessage != null) {
-                    item(key = "discover-header") {
-                        ExploreSectionHeader(
-                            title = "Discover",
-                            subtitle = "Songs like the ones on your device",
-                        )
-                    }
-                    when {
-                        discoveryShelves != null -> items(discoveryShelves, key = { "discover:" + it.title }) { shelf ->
-                            Shelf(
-                                shelf = shelf,
-                                onItemClick = { item -> onDiscoveryClick(item, shelf.title) },
-                                onItemLongPress = onDiscoveryLongPress,
-                            )
-                        }
-                        discoveryLoading -> item(key = "discover-loading") { DiscoverySkeleton() }
-                        else -> item(key = "discover-message") { MessageState(discoveryMessage.orEmpty()) }
-                    }
-                    item(key = "genres-header") {
-                        ExploreSectionHeader(title = "From your library", subtitle = "Mixes made from your own songs")
-                    }
-                }
                 when (state) {
                     UiState.Loading -> item { ExploreSkeletonRows(columns) }
                     is UiState.Error -> item {
@@ -151,40 +118,6 @@ fun ExploreScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExploreSectionHeader(title: String, subtitle: String) {
-    Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 6.dp, bottom = 12.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Placeholder cards while the songs like yours are being found. */
-@Composable
-private fun DiscoverySkeleton() {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.padding(horizontal = PAGE_GUTTER).padding(bottom = 26.dp),
-    ) {
-        repeat(3) {
-            Column {
-                ShimmerBox(Modifier.size(150.dp), RoundedCornerShape(12.dp))
-                Spacer(Modifier.height(10.dp))
-                ShimmerBox(Modifier.size(width = 110.dp, height = 14.dp), RoundedCornerShape(4.dp))
             }
         }
     }

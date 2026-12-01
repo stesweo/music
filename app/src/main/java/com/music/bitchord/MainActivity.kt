@@ -134,7 +134,6 @@ import com.music.bitchord.auth.SpotifyLoginScreen
 import com.music.bitchord.auth.WebSessionMode
 import com.music.bitchord.auth.YtMusicLoginScreen
 import com.music.bitchord.data.LocalMediaRepository
-import com.music.bitchord.data.LocalRadio
 import com.music.bitchord.data.listentogether.JamInviteLink
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
@@ -165,12 +164,6 @@ import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
-import com.music.bitchord.ui.components.SongRow
-import com.music.bitchord.ui.components.songListSkeleton
-import com.music.bitchord.ui.components.MessageState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
@@ -361,6 +354,7 @@ import com.music.bitchord.ui.screens.LocalFolder
 import com.music.bitchord.ui.screens.LocalFolderState
 import com.music.bitchord.ui.screens.LocalFolderTab
 import com.music.bitchord.ui.screens.libraryLocalMusicItems
+import com.music.bitchord.ui.screens.newReleaseItems
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -374,8 +368,6 @@ import com.music.bitchord.ui.screens.HomeScreen
 import com.music.bitchord.ui.screens.MixesScreen
 import com.music.bitchord.ui.screens.LibraryGridPage
 import com.music.bitchord.ui.screens.LibraryScreen
-import com.music.bitchord.ui.screens.LibrarySection
-import com.music.bitchord.data.model.ShelfLayout
 import com.music.bitchord.ui.screens.MoodGenrePlaylistsScreen
 import com.music.bitchord.ui.screens.SearchScreen
 import com.music.bitchord.data.settings.SongSort
@@ -907,7 +899,7 @@ private fun BitChordApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
-    val discovery by viewModel.discovery.collectAsStateWithLifecycle()
+    val newReleases by viewModel.newReleases.collectAsStateWithLifecycle()
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
 
@@ -1065,8 +1057,7 @@ private fun BitChordApp(
     // The device's directories sit with the playlists, each opening as a page of its files.
     // Search's Library categories: the artists and albums whose names match the query.
     val searchTerm = query.trim()
-    val artistPhotoVersion by com.music.bitchord.data.LocalArtistPhotos.version.collectAsStateWithLifecycle()
-    val libraryArtistHits = remember(localLibrarySongs, searchTerm, artistPhotoVersion) {
+    val libraryArtistHits = remember(localLibrarySongs, searchTerm) {
         if (searchTerm.isEmpty()) emptyList()
         else LocalGroups.artistsOf("local:all", localLibrarySongs).filter { it.title.contains(searchTerm, ignoreCase = true) }
     }
@@ -1078,13 +1069,6 @@ private fun BitChordApp(
     }
     val libraryFolderGroups = remember(localLibrarySongs) {
         LocalGroups.foldersOf("local:all", localLibrarySongs)
-    }
-    // The Library's Albums and Artists pages: every album and artist in the files on this device.
-    val libraryAllAlbums = remember(localLibrarySongs) {
-        LocalGroups.albumsOf("local:all", localLibrarySongs, emptyList())
-    }
-    val libraryAllArtists = remember(localLibrarySongs, artistPhotoVersion) {
-        LocalGroups.artistsOf("local:all", localLibrarySongs)
     }
     val devicePlaylistItems = offlinePlaylists.map { playlist ->
         ShelfItem(
@@ -1762,12 +1746,15 @@ private fun BitChordApp(
                     playbackSourceType = PlaybackSourceType.SHARED_LINK,
                     playbackSourceId = song.videoId,
                 )
-                // Local only: the songs on this device that sit closest to this one.
-                val library = localLibrarySongs.ifEmpty {
-                    runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-                }
-                val related = withContext(Dispatchers.Default) {
-                    LocalRadio.similarTo(song, library, INITIAL_RADIO_TRACKS)
+                val related = loadAutoplayTracks(
+                    existing = listOf(seed),
+                    seedSong = seed,
+                    limit = INITIAL_RADIO_TRACKS,
+                ).getOrElse {
+                    if (request == playRequestGeneration) {
+                        Toast.makeText(context, R.string.couldnt_load_tracks, Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
                 }
                 if (related.isEmpty()) {
                     if (request == playRequestGeneration) {
@@ -1801,8 +1788,7 @@ private fun BitChordApp(
                         activeController.removeMediaItems(oldTail, activeController.mediaItemCount)
                     }
                     if (currentIndex > 0) activeController.removeMediaItems(0, currentIndex)
-                    // No online AutoPlay behind a local station: it ends with its songs.
-                    activeRadioSeed = null
+                    activeRadioSeed = song.videoId to song.title
                 } else {
                     activeRadioSeed = null
                     activeController.playSongs(listOf(seed) + related, 0)
@@ -2338,10 +2324,6 @@ private fun BitChordApp(
     // card opens the same way from either.
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
-            (libraryAllArtists + libraryAllAlbums).firstOrNull { it.browseId == id }?.let { group ->
-                viewModel.openLocalGroup(group)
-                return@let
-            }
             libraryFolderGroups.firstOrNull { it.browseId == id }?.let { folder ->
                 viewModel.openLocalGroup(folder)
                 return@let
@@ -3172,64 +3154,8 @@ private fun BitChordApp(
                                 onRetry = viewModel::loadHistory,
                                 contentPadding = listPadding,
                             )
-                        } else if (pageRoute is AppRoute.MoreLike) {
-                            val moreLikeState by viewModel.moreLike.collectAsStateWithLifecycle()
-                            val moreLikeSource = QueueSource("More like ${pageRoute.artist}", PlaybackSourceType.EXPLORE)
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = listPadding,
-                            ) {
-                                item(key = "more-like-title") {
-                                    Text(
-                                        text = "More like ${pageRoute.artist}",
-                                        style = MaterialTheme.typography.displaySmall,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-                                    )
-                                }
-                                when (val state = moreLikeState) {
-                                    UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:more-like")
-                                    is UiState.Error -> item(key = "more-like-error") {
-                                        MessageState(
-                                            state.message,
-                                            actionLabel = stringResource(R.string.retry),
-                                            onAction = {
-                                                viewModel.loadMoreLike(
-                                                    pageRoute.artist,
-                                                    LocalGroups.artistsOf("local:all", localLibrarySongs)
-                                                        .firstOrNull { it.title == pageRoute.artist }?.songs.orEmpty(),
-                                                )
-                                            },
-                                        )
-                                    }
-                                    is UiState.Success -> itemsIndexed(
-                                        state.data,
-                                        key = { index, song -> "more-like:${song.videoId}:$index" },
-                                    ) { index, song ->
-                                        SongRow(
-                                            song = song,
-                                            onClick = { playFrom(state.data, index, moreLikeSource) },
-                                            onLongPress = { openSongMenu(song) },
-                                            onSwipeToQueue = { onSongSwipe(song) },
-                                            isCurrent = player.song?.videoId == song.videoId,
-                                            isPlaying = player.isPlaying && player.song?.videoId == song.videoId,
-                                        )
-                                    }
-                                }
-                            }
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
-                            pageRoute.shelf.let { opened ->
-                                // The Artists page stays live: pictures are still arriving
-                                // when it is opened, and fill in as they are saved.
-                                val shelf = if (opened.layout == ShelfLayout.ARTISTS) {
-                                    opened.copy(
-                                        items = libraryAllArtists.map { group ->
-                                            ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
-                                        },
-                                    )
-                                } else {
-                                    opened
-                                }
+                            pageRoute.shelf.let { shelf ->
                                 LibraryGridPage(
                                     shelf = shelf,
                                     gridState = libraryShowAllGridState,
@@ -3708,9 +3634,27 @@ private fun BitChordApp(
                                 onLoadMore = null,
                                 loadingMore = false,
                                 recentlyPlayedLoading = false,
+                                topPicks = topPicks,
+                                topPicksLoading = topPicksLoading,
+                                onTopPickClick = openTopPick,
+                                onMoodClick = playMood,
+                                onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion,
                                 replayYear = null,
+                                onTopPickLongPress = { pick ->
+                                    pick.browseId?.let { browseId ->
+                                        onShelfLongPress(
+                                            ShelfItem(
+                                                title = pick.title,
+                                                subtitle = pick.artistName.orEmpty(),
+                                                thumbnailUrl = pick.images.firstOrNull(),
+                                                videoId = null,
+                                                browseId = browseId,
+                                            ),
+                                        )
+                                    }
+                                },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
@@ -3747,34 +3691,15 @@ private fun BitChordApp(
                                 )
                             } ?: ExploreScreen(
                                 state = localGenres,
-                                discoveryShelves = (discovery as? UiState.Success)?.data?.map { shelf ->
-                                    HomeShelf(
-                                        title = shelf.title,
-                                        items = shelf.songs.map { song ->
-                                            ShelfItem(
-                                                title = song.title,
-                                                subtitle = song.artist,
-                                                thumbnailUrl = song.thumbnailUrl,
-                                                videoId = song.videoId,
-                                                browseId = null,
-                                            )
-                                        },
-                                    )
-                                },
-                                discoveryLoading = discovery is UiState.Loading,
-                                discoveryMessage = (discovery as? UiState.Error)?.message,
-                                onDiscoveryClick = { item, shelfTitle ->
-                                    val songs = (discovery as? UiState.Success)?.data
-                                        ?.firstOrNull { it.title == shelfTitle }?.songs.orEmpty()
-                                    val index = songs.indexOfFirst { it.videoId == item.videoId }
-                                    if (index >= 0) {
-                                        playFrom(songs, index, QueueSource(shelfTitle, PlaybackSourceType.EXPLORE))
+                                extraContent = {
+                                    newReleaseItems(newReleases) { release ->
+                                        viewModel.openDetail(
+                                            browseId = release.browseId,
+                                            title = release.title,
+                                            subtitle = release.artist + " · " + release.kind,
+                                            thumbnailUrl = release.thumbnailUrl,
+                                        )
                                     }
-                                },
-                                onDiscoveryLongPress = { item ->
-                                    (discovery as? UiState.Success)?.data
-                                        ?.firstNotNullOfOrNull { shelf -> shelf.songs.firstOrNull { it.videoId == item.videoId } }
-                                        ?.let(openSongMenu)
                                 },
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openLocalExplore,
@@ -3925,10 +3850,10 @@ private fun BitChordApp(
                                 searchingLibrary = searchSource == SearchSource.LIBRARY,
                                 libraryResults = libraryResults,
                                 libraryArtists = libraryArtistHits.map {
-                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, "Artist • ${it.songs.size} songs", it.thumbnailUrl, BrowseType.ARTIST)
+                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, "${it.songs.size} songs", it.thumbnailUrl, BrowseType.ARTIST)
                                 },
                                 libraryAlbums = libraryAlbumHits.map {
-                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, if (it.subtitle.isBlank()) "Album" else "Album • ${it.subtitle}", it.thumbnailUrl, BrowseType.ALBUM)
+                                    com.music.bitchord.data.model.BrowseItem(it.browseId, it.title, it.subtitle, it.thumbnailUrl, BrowseType.ALBUM)
                                 },
                                 onLibraryBrowseClick = { item ->
                                     (libraryArtistHits + libraryAlbumHits).firstOrNull { it.browseId == item.browseId }
@@ -4055,42 +3980,9 @@ private fun BitChordApp(
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
-                                links = emptyList(),
+                                links = libraryLinks().filterNot { it.item.browseId == "local:all" },
                                 deviceItems = emptyList(),
                                 devicePlaylists = devicePlaylistItems,
-                                // Albums, Artists and Playlists, each its own page; no folders, queue or album artists.
-                                sections = listOf(
-                                    LibrarySection("Albums", com.music.bitchord.ui.icons.SfIcons.Album) {
-                                        navigator.push(
-                                            AppRoute.LibraryShowAll(
-                                                HomeShelf(
-                                                    title = "Albums",
-                                                    items = libraryAllAlbums.map { group ->
-                                                        ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
-                                                    },
-                                                ),
-                                            ),
-                                        )
-                                    },
-                                    LibrarySection("Artists", com.music.bitchord.ui.icons.SfIcons.Artist) {
-                                        navigator.push(
-                                            AppRoute.LibraryShowAll(
-                                                HomeShelf(
-                                                    title = "Artists",
-                                                    items = libraryAllArtists.map { group ->
-                                                        ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
-                                                    },
-                                                    layout = ShelfLayout.ARTISTS,
-                                                ),
-                                            ),
-                                        )
-                                    },
-                                    LibrarySection("Playlists", com.music.bitchord.ui.icons.SfIcons.PlaylistPlay) {
-                                        navigator.push(
-                                            AppRoute.LibraryShowAll(HomeShelf(YtMusicRepository.PLAYLISTS_SHELF, devicePlaylistItems)),
-                                        )
-                                    },
-                                ),
                                 extraContent = {
                                     libraryLocalMusicItems(
                                         folder = libraryFolder,
@@ -4205,7 +4097,6 @@ private fun BitChordApp(
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
-                        is AppRoute.MoreLike -> "More like ${route.artist}"
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
@@ -5619,18 +5510,6 @@ private fun BitChordApp(
                     browseMenuOrigin = null
                 },
                 startRenaming = browseRenameInSheet,
-                onMoreLike = if (target.type == BrowseType.ARTIST || LocalGroups.isArtist(target.browseId)) {
-                    {
-                        browseActions = null
-                        val own = target.songs.ifEmpty {
-                            target.browseId?.let { LocalGroups.songsOf(it, localLibrarySongs) }.orEmpty()
-                        }
-                        viewModel.loadMoreLike(target.title, own)
-                        navigator.push(AppRoute.MoreLike(target.title))
-                    }
-                } else {
-                    null
-                },
                 onPlayNext = act(playSongsNext),
                 onAddToQueue = act(addSongsToQueue),
                 onPlay = act { songs ->
@@ -5651,6 +5530,14 @@ private fun BitChordApp(
                         withBrowseSongs(target) { songs ->
                             if (songs.isNotEmpty()) albumPlaylistTarget = target.copy(songs = songs)
                         }
+                    }
+                } else {
+                    null
+                },
+                onMoreLike = if (target.type == BrowseType.ARTIST) {
+                    {
+                        browseActions = null
+                        viewModel.openMoreLike(target.title, target.browseId, target.thumbnailUrl)
                     }
                 } else {
                     null

@@ -162,10 +162,8 @@ object LocalGroups {
     }
 
     /**
-     * The Artists tab, by name. The picture is the artist's own, fetched by
-     * [LocalArtistPhotos] and saved on the device; until it is there (or if
-     * none exists) the page opens on a placeholder, as a track's sleeve is not
-     * a picture of whoever made it.
+     * The Artists tab, by name. No cover of their own: a track's sleeve is not
+     * a picture of whoever made it, so the page opens on a placeholder.
      */
     fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
         songs.flatMap { song -> artistNames(song).map { name -> name to song } }
@@ -184,25 +182,12 @@ object LocalGroups {
      * them rather than as an artist of its own.
      */
     fun artistNames(song: Song): List<String> {
-        // A name with a comma in it is one artist, not a credit list: set it
-        // aside before the split and put it back after.
-        var credit = song.artist
-        val kept = SINGLE_ARTISTS.filter { credit.contains(it, ignoreCase = true) }
-        kept.forEachIndexed { index, name ->
-            credit = credit.replace(Regex(Regex.escape(name), RegexOption.IGNORE_CASE), "\u0001$index\u0001")
-        }
-        val names = credit.split(ARTIST_SEPARATORS)
+        val names = song.artist.split(ARTIST_SEPARATORS)
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-            .map { part ->
-                kept.foldIndexed(part) { index, text, name -> text.replace("\u0001$index\u0001", name) }
-            }
             .distinctBy { it.lowercase(Locale.ROOT) }
         return names.ifEmpty { listOf(song.artist) }
     }
-
-    /** Artists whose name contains a comma or an "&", and so must not be split into two. */
-    private val SINGLE_ARTISTS = listOf("Tyler, The Creator")
 
     /**
      * The Folders tab: every directory on the device holding any of [songs],
@@ -289,7 +274,7 @@ object LocalGroups {
         browseId = artistPageId(folderId, name),
         title = name,
         subtitle = "",
-        thumbnailUrl = LocalArtistPhotos.photoUri(name),
+        thumbnailUrl = null,
         type = BrowseType.OTHER,
         songs = songs.sortedByTitle(),
     )

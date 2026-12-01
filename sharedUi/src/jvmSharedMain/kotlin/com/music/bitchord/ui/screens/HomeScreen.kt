@@ -285,29 +285,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
             if (shelf.layout == ShelfLayout.VERTICAL) {
-                // A vertical grid, two cards to a row.
                 Column(Modifier.padding(bottom = 26.dp)) {
                     RecentSectionHeader(
                         title = localizeShelfTitle(shelf.title),
                         subtitle = localizeShelfSubtitle(shelf.subtitle),
                     )
-                    shelf.items.chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = PAGE_GUTTER)
-                                .padding(bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            pair.forEach { item ->
-                                ShelfCard(
-                                    item = item,
-                                    onClick = { openItem(item) },
-                                    onLongPress = onItemLongPress?.let { { it(item) } },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    shelf.items.forEach { item ->
+                        Box(Modifier.padding(horizontal = PAGE_GUTTER)) {
+                            CompactTrackRow(
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                thumbnailUrl = item.thumbnailUrl,
+                                onClick = { openItem(item) },
+                                onLongPress = onItemLongPress?.let { { it(item) } },
+                            )
                         }
                     }
                 }

@@ -54,9 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -257,7 +255,11 @@ fun SearchScreen(
             // the app has one look for "pick one of these".
             if (searchingLibrary && libraryResults is UiState.Success && query.isNotBlank()) {
                 PillSegmentedControl(
-                    options = listOf("All", "Songs", "Albums", "Artists"),
+                    options = listOf(
+                        "Songs (${libraryResults.data.size})",
+                        "Artists (${libraryArtists.size})",
+                        "Albums (${libraryAlbums.size})",
+                    ),
                     selectedIndex = libraryCategory,
                     onSelect = { libraryCategory = it },
                     modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 6.dp),
@@ -279,64 +281,12 @@ fun SearchScreen(
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {
-                // All: songs, then artists, then albums, each under its own heading — the
-                // same page the web search gives, made of what is on this device.
-                searchingLibrary && libraryResults is UiState.Success && query.isNotBlank() && libraryCategory == 0 -> {
-                    val songs = libraryResults.data
-                    if (songs.isEmpty() && libraryArtists.isEmpty() && libraryAlbums.isEmpty()) {
-                        item(key = "library:all-empty") {
-                            MessageState(stringResource(Res.string.search_library_no_results, query.trim()))
-                        }
-                    } else {
-                        if (songs.isNotEmpty()) {
-                            item(key = "library:all:songs-title") { SearchSectionTitle("Songs") }
-                            librarySearchResults(
-                                query = query.trim(),
-                                results = UiState.Success(songs.take(LIBRARY_ALL_SONGS)),
-                                addons = false,
-                                addonHistory = emptyList(),
-                                onAddonHistoryClick = {},
-                                onAddonHistoryRemove = {},
-                                onAddonHistoryClear = {},
-                                currentSong = currentSong,
-                                isPlaying = isPlaying,
-                                // The queue is every match, not just the few shown here.
-                                onSongClick = { _, index -> onLibrarySongClick(songs, index) },
-                                onSongLongPress = onSongLongPress,
-                                onSongSwipe = onSongSwipe,
-                                isBlocked = { false },
-                                onBlockedSongClick = {},
-                            )
-                            if (songs.size > LIBRARY_ALL_SONGS) {
-                                item(key = "library:all:songs-more") {
-                                    Text(
-                                        text = "See all ${songs.size} songs",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { libraryCategory = 1 }
-                                            .padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
-                                    )
-                                }
-                            }
-                        }
-                        if (libraryArtists.isNotEmpty()) {
-                            item(key = "library:all:artists-title") { SearchSectionTitle("Artists") }
-                            librarySearchBrowseRows("artist", libraryArtists.take(LIBRARY_ALL_BROWSE), onLibraryBrowseClick)
-                        }
-                        if (libraryAlbums.isNotEmpty()) {
-                            item(key = "library:all:albums-title") { SearchSectionTitle("Albums") }
-                            librarySearchBrowseRows("album", libraryAlbums.take(LIBRARY_ALL_BROWSE), onLibraryBrowseClick)
-                        }
-                    }
-                }
-                searchingLibrary && libraryResults is UiState.Success && query.isNotBlank() && libraryCategory >= 2 -> {
-                    val hits = if (libraryCategory == 3) libraryArtists else libraryAlbums
+                searchingLibrary && libraryResults is UiState.Success && query.isNotBlank() && libraryCategory != 0 -> {
+                    val hits = if (libraryCategory == 1) libraryArtists else libraryAlbums
                     if (hits.isEmpty()) {
                         item(key = "library:category-empty") {
                             MessageState(
-                                if (libraryCategory == 3) "No artists match \"${query.trim()}\"" else "No albums match \"${query.trim()}\"",
+                                if (libraryCategory == 1) "No artists match \"${query.trim()}\"" else "No albums match \"${query.trim()}\"",
                             )
                         }
                     } else {
@@ -494,37 +444,6 @@ fun SearchScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-private const val LIBRARY_ALL_SONGS = 5
-private const val LIBRARY_ALL_BROWSE = 5
-
-@Composable
-private fun SearchSectionTitle(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 16.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-}
-
-/** Artist or album rows for the Library source's All page, with hairlines between them. */
-private fun LazyListScope.librarySearchBrowseRows(
-    kind: String,
-    hits: List<BrowseItem>,
-    onClick: (BrowseItem) -> Unit,
-) {
-    itemsIndexed(hits, key = { _, hit -> "library:all:$kind:" + hit.browseId }) { index, hit ->
-        BrowseRow(item = hit, onClick = { onClick(hit) }, onLongPress = null)
-        if (index < hits.lastIndex) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outline,
-            )
         }
     }
 }

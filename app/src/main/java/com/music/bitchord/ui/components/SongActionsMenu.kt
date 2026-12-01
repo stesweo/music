@@ -201,10 +201,6 @@ fun SongActionsMenu(
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
     val isOffline = song.localUri != null
-    // A song played from a recommendation gets the same menu as one on the device:
-    // no rating or share tiles, no quality swap, no download, no jump to its album
-    // or artist page — this app plays from what is on the device.
-    val deviceStyle = true
 
     val rows: @Composable ColumnScope.() -> Unit = {
         // Groups are drawn as they turn out to have something in them, and the
@@ -213,16 +209,24 @@ fun SongActionsMenu(
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
         val canRate = isOffline || signedIn
-        val shareAction = onShare?.takeIf { !isOffline && !deviceStyle }
+        val shareAction = onShare?.takeIf { !isOffline }
 
         // Leads with the actions it is opened for most, as tiles: the rating
         // — kept up after a tap, so the new state shows in place — and Share.
-        if ((signedIn && !isOffline && !deviceStyle) || shareAction != null) {
+        if (canRate || shareAction != null) {
             if (startsGroup()) IosMenuSeparator()
             IosMenuQuickActions {
+                if (canRate) {
+                    IosMenuQuickAction(
+                        icon = if (liked) SfIcons.StarFill else SfIcons.Star,
+                        label = stringResource(R.string.like),
+                        tint = if (liked) palette.accent else null,
+                        onClick = onToggleLike,
+                    )
+                }
                 // No dislike for a device file: there is no recommendation
                 // feed on the device for one to steer.
-                if (signedIn && !isOffline && !deviceStyle) {
+                if (signedIn && !isOffline) {
                     IosMenuQuickAction(
                         icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
                         label = stringResource(R.string.dislike),
@@ -245,7 +249,7 @@ fun SongActionsMenu(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same group.
-        if (!deviceStyle && (onRollbackToOriginal != null || onUpgradeQuality != null)) {
+        if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
             if (startsGroup()) IosMenuSeparator()
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
@@ -259,6 +263,25 @@ fun SongActionsMenu(
                     ),
                     accent = palette.accent,
                     enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
+                    onClick = it,
+                )
+            }
+            // Which recording, not which quality — a different question from
+            // the row above, so it sits right under it rather than merged
+            // into it.
+            onToggleAudioVersion?.let {
+                ActionRow(
+                    icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
+                    label = stringResource(
+                        when {
+                            audioVersionMissing && isAudioVersion -> R.string.no_video_version
+                            audioVersionMissing -> R.string.no_audio_version
+                            isAudioVersion -> R.string.convert_to_video
+                            else -> R.string.convert_to_audio
+                        },
+                    ),
+                    accent = palette.accent,
+                    enabled = !audioVersionMissing,
                     onClick = it,
                 )
             }
@@ -314,7 +337,7 @@ fun SongActionsMenu(
                 onClick = onAddToQueue,
             )
         }
-        if (isOffline || !deviceStyle) DownloadRow(song, palette, isOffline, onDownload)
+        DownloadRow(song, palette, isOffline, onDownload)
         onRemoveFromCache?.let {
             ActionRow(
                 icon = SfIcons.Trash,
@@ -333,33 +356,30 @@ fun SongActionsMenu(
             )
         }
 
-        if (!deviceStyle) {
-            if (startsGroup()) IosMenuSeparator()
-            // Names where each one leads under it, as a menu's "Go to" does.
-            when (val id = song.albumId) {
-                null -> if (resolvingLinks) {
-                    LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
-                }
-                else -> ActionRow(
-                    SfIcons.Album,
-                    stringResource(R.string.open_album),
-                    accent = palette.accent,
-                    description = song.albumName,
-                ) { onOpenAlbum(id) }
-            }
-            when (val id = song.artistId) {
-                null -> if (resolvingLinks) {
-                    LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
-                }
-                else -> ActionRow(
-                    SfIcons.Artist,
-                    stringResource(R.string.open_artist),
-                    accent = palette.accent,
-                    description = song.artist.takeIf { it.isNotBlank() },
-                ) { onOpenArtist(id) }
-            }
-        }
         if (startsGroup()) IosMenuSeparator()
+        // Names where each one leads under it, as a menu's "Go to" does.
+        when (val id = song.albumId) {
+            null -> if (resolvingLinks) {
+                LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+            }
+            else -> ActionRow(
+                SfIcons.Album,
+                stringResource(R.string.open_album),
+                accent = palette.accent,
+                description = song.albumName,
+            ) { onOpenAlbum(id) }
+        }
+        when (val id = song.artistId) {
+            null -> if (resolvingLinks) {
+                LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+            }
+            else -> ActionRow(
+                SfIcons.Artist,
+                stringResource(R.string.open_artist),
+                accent = palette.accent,
+                description = song.artist.takeIf { it.isNotBlank() },
+            ) { onOpenArtist(id) }
+        }
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
         }

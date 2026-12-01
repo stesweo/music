@@ -44,9 +44,6 @@ sealed interface AppRoute {
      */
     data class ArtistShelf(val browseId: String, val shelf: HomeShelf) : AppRoute
 
-    /** An artist's "More like …": songs like the ones they made, for music discovery. */
-    data class MoreLike(val artist: String) : AppRoute
-
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
     data object Moods : AppRoute
 

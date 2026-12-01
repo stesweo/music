@@ -5,9 +5,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build-prod-release:
     runs-on: ubuntu-latest
@@ -43,10 +40,8 @@ jobs:
     - name: Build Signed Prod Release APK
       run: ./gradlew assembleProdRelease
 
-    - name: Publish APK as a release asset (direct download, no zip)
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh release create "v${{ github.run_number }}" app/build/outputs/apk/prod/release/*arm64-v8a*.apk \
-          --title "BitChord v${{ github.run_number }}" \
-          --notes "Signed prod release build of ${{ github.sha }}"
+    - name: Upload APK Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: bitchord-prod-release-signed
+        path: app/build/outputs/apk/prod/release/*arm64-v8a*.apk

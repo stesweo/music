@@ -34,12 +34,6 @@ object LocalGenres {
         return idsByGenre[genre]?.contains(id) == true
     }
 
-    /** The genres [song] is filed under, as [load] last listed them; empty for an untagged file. */
-    fun genresOf(song: Song): Set<String> {
-        val id = audioId(song) ?: return emptySet()
-        return idsByGenre.filterValues { id in it }.keys
-    }
-
     /** Song ids of the Explore collections that are not genres (the surprise mix and so on), by name. */
     @Volatile
     private var extra: Map<String, Set<String>> = emptyMap()

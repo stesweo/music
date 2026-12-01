@@ -7,7 +7,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.stats.RankedSong
 
 /**
- * Home, built from the files on this device alone: a random selection of them as
+ * Home, built from the files on this device alone: the most played of them as
  * Quick picks, and the albums and singles their tags group into.
  */
 object LocalHome {
@@ -29,11 +29,17 @@ object LocalHome {
     )
 
     /**
-     * [ranked] (the listening history) is no longer used: Quick picks are random.
+     * [ranked] is the listening history, most played first or not: it is
+     * ordered here. Only tracks still on the device [songs] make the shelf.
      */
     fun build(songs: List<Song>, ranked: List<RankedSong>): Result {
-        // Quick picks are a random sample of what is on the device, not the history.
-        val picks = songs.distinctBy { it.videoId }.shuffled().take(QUICK_PICKS_LIMIT)
+        val byVideoId = songs.associateBy { it.videoId }
+        val byUri = songs.filter { it.localUri != null }.associateBy { it.localUri!! }
+        val picks = ranked
+            .sortedWith(compareByDescending<RankedSong> { it.plays }.thenByDescending { it.ms })
+            .mapNotNull { played -> byVideoId[played.song.videoId] ?: played.song.localUri?.let(byUri::get) }
+            .distinctBy { it.videoId }
+            .take(QUICK_PICKS_LIMIT)
         val albums = LocalGroups.albumsOf("local:all", songs, emptyList()).take(ALBUMS_LIMIT)
         val shelves = buildList {
             if (picks.isNotEmpty()) {

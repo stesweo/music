@@ -1,17 +1,5 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import coil3.compose.AsyncImage
-import com.music.bitchord.data.model.ShelfLayout
-import androidx.compose.foundation.layout.Box
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -70,7 +58,6 @@ import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.components.LIBRARY_GRID_SPACING
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
-import com.music.bitchord.ui.components.SearchField
 import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.SHELF_CARD_WIDTH
 import com.music.bitchord.ui.components.libraryGrid
@@ -140,11 +127,6 @@ fun LibraryScreen(
     devicePlaylists: List<ShelfItem>? = null,
     /** Device-only page: more rows under the playlists, in the page's own list. */
     extraContent: (LazyListScope.() -> Unit)? = null,
-    /**
-     * When set, the page is just the big heading over these rows — Albums,
-     * Artists, Playlists — each opening a page of its own, and nothing else.
-     */
-    sections: List<LibrarySection>? = null,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -168,10 +150,6 @@ fun LibraryScreen(
                         modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
                     )
                 }
-            }
-            if (sections != null) {
-                item(key = "sections") { LibrarySectionList(sections) }
-                return@LazyColumn
             }
             item(key = "replay") { replay() }
             if (links.isNotEmpty()) {
@@ -270,41 +248,6 @@ fun LibraryScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** One row of the device Library's list: a name behind a glyph, opening the page it names. */
-class LibrarySection(val title: String, val icon: ImageVector, val onClick: () -> Unit)
-
-/** The sections as large plain rows — outline glyph, big name — with nothing between them. */
-@Composable
-private fun LibrarySectionList(sections: List<LibrarySection>) {
-    Column(Modifier.padding(top = 20.dp)) {
-        sections.forEach { section ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clickable(onClick = section.onClick)
-                    .padding(horizontal = PAGE_GUTTER + 4.dp),
-            ) {
-                Icon(
-                    imageVector = section.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(32.dp),
-                )
-                Spacer(Modifier.width(32.dp))
-                Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }
@@ -517,60 +460,7 @@ fun LibraryGridPage(
     // Pinning wins over the default order, but an explicit sort is a stronger,
     // more deliberate signal than a pin and is left to reorder the whole grid,
     // pinned cards included.
-    // A search bar at the head of the page narrows whatever it lists — artists, albums or playlists.
-    var query by androidx.compose.runtime.saveable.rememberSaveable(shelf.title) {
-        androidx.compose.runtime.mutableStateOf("")
-    }
-    val needle = query.trim()
-    val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort).let { sorted ->
-        if (needle.isEmpty()) {
-            sorted
-        } else {
-            sorted.copy(
-                items = sorted.items.filter {
-                    it.title.contains(needle, ignoreCase = true) || it.subtitle.contains(needle, ignoreCase = true)
-                },
-            )
-        }
-    }
-    val searchBar: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {
-        item(key = "library-search", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                onSubmit = {},
-                placeholder = "Search ${shelf.title.lowercase()}",
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-            )
-        }
-        if (needle.isNotEmpty() && sortedShelf.items.isEmpty()) {
-            item(key = "library-search-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "No ${shelf.title.lowercase()} match \"$needle\"",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
-            }
-        }
-    }
-    if (shelf.layout == ShelfLayout.ARTISTS) {
-        // Round pictures, three across, the artist's name under each.
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            state = gridState,
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = modifier.fillMaxSize().padding(horizontal = PAGE_GUTTER),
-        ) {
-            searchBar()
-            items(sortedShelf.items, key = { it.browseId ?: it.title }) { item ->
-                ArtistGridCard(item = item, onClick = { onItemClick(item) }, onLongPress = { onItemLongPress(item) })
-            }
-        }
-        return
-    }
+    val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
@@ -581,7 +471,6 @@ fun LibraryGridPage(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
-            searchBar()
             if (onNewPlaylist != null) {
                 item(key = "leading") {
                     NewShelfCard(
@@ -603,51 +492,6 @@ fun LibraryGridPage(
                 )
             }
         }
-    }
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun ArtistGridCard(item: ShelfItem, onClick: () -> Unit, onLongPress: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            if (item.thumbnailUrl != null) {
-                AsyncImage(
-                    model = item.thumbnailUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxSize(0.5f),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
