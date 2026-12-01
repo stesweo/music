@@ -58,6 +58,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.playback.FineVolume
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -106,6 +107,14 @@ object VolumeHud {
 fun handleDacVolumeKey(event: KeyEvent): Boolean {
     val code = event.keyCode
     if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) return false
+    // Direct volume: the keys move the app's own level in single percents.
+    if (FineVolume.keys.value && DacVolume.level.value == null && !CastController.state.value.casting) {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            FineVolume.step(if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
+            FineVolume.announce()
+        }
+        return true
+    }
     if (DacVolume.level.value == null || CastController.state.value.casting || WearBridge.watchOutput.value.active) {
         return false
     }

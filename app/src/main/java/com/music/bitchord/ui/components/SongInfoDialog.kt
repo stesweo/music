@@ -26,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.NerdStats
+import com.music.bitchord.data.OnlineMetadata
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.compactCount
@@ -52,6 +53,13 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     val info by produceState<SongInfo?>(null, song, retry) {
         value = null
         value = SongInfoRepository.load(song)
+    }
+    // The year the source didn't give: looked up online once, then kept on the device.
+    val fetchedYear by produceState<String?>(OnlineMetadata.stored(song)?.year, song) {
+        if (value != null) return@produceState
+        value = runCatching {
+            OnlineMetadata.stored(song)?.year ?: OnlineMetadata.fetch(song)?.also { OnlineMetadata.save(song, it) }?.year
+        }.getOrNull()
     }
     val creditsScroll = rememberScrollState()
     val onSurface = MaterialTheme.colorScheme.onSurface
@@ -99,7 +107,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
             AlertRule()
             val surface = MaterialTheme.colorScheme.surface
             SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
-                val rowsHeight = subcompose("rows") { SongInfoStandardRows(info, song) }
+                val rowsHeight = subcompose("rows") { SongInfoStandardRows(info, song, fetchedYear) }
                     .first().measure(constraints).height
                 val body = subcompose("content") {
                     Box(Modifier.fillMaxWidth().height(rowsHeight.toDp())) {
@@ -121,7 +129,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                                     }
                                 },
                         ) {
-                            SongInfoStandardRows(info, song)
+                            SongInfoStandardRows(info, song, fetchedYear)
                             info?.credits?.takeIf { it.isNotEmpty() }?.forEach { credit ->
                                 AlertRule(Modifier.padding(start = 16.dp))
                                 SongInfoCreditRow(role = credit.role, names = credit.text)
@@ -159,11 +167,12 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SongInfoStandardRows(info: SongInfo?, song: Song) {
+private fun SongInfoStandardRows(info: SongInfo?, song: Song, fetchedYear: String?) {
     val unavailable = stringResource(R.string.song_info_unavailable)
     // The year alone, even where the source gave a full date.
     val year = info?.releaseYear?.takeIf { it.isNotBlank() }
         ?: info?.releaseDate?.let { Regex("""\b(1[89]\d\d|20\d\d)\b""").find(it)?.value }
+        ?: fetchedYear
     // Stats for nerds: what the decoder is being fed, known while this song is the one playing.
     val playing by NerdStats.current.collectAsStateWithLifecycle()
     val stats = playing?.takeIf { it.mediaId == null || it.mediaId == song.videoId }

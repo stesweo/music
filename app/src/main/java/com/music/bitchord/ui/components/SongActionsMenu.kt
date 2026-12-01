@@ -192,6 +192,16 @@ fun SongActionsMenu(
     var pickingSleepTimer by remember { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
+    var showingAudioInfo by remember(song.videoId) { mutableStateOf(false) }
+    var showingXray by remember(song.videoId) { mutableStateOf(false) }
+    var showingSpectrogram by remember(song.videoId) { mutableStateOf(false) }
+    var showingVolume by remember { mutableStateOf(false) }
+    var showingMetadata by remember(song.videoId) { mutableStateOf(false) }
+    if (showingAudioInfo) SongAudioInfoDialog(song) { showingAudioInfo = false }
+    if (showingXray) SongXrayDialog(song) { showingXray = false }
+    if (showingSpectrogram) SongSpectrogramDialog(song) { showingSpectrogram = false }
+    if (showingVolume) FineVolumeDialog { showingVolume = false }
+    if (showingMetadata) SongMetadataDialog(song) { showingMetadata = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
@@ -363,6 +373,13 @@ fun SongActionsMenu(
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
         }
+        ActionRow(SfIcons.GraphicEq, "Audio info", accent = palette.accent) { showingAudioInfo = true }
+        if (song.localUri != null) {
+            ActionRow(SfIcons.BarChart, "X-ray", accent = palette.accent) { showingXray = true }
+            ActionRow(SfIcons.Waves, "Spectrogram", accent = palette.accent) { showingSpectrogram = true }
+        }
+        ActionRow(SfIcons.LocalOffer, "Fetch metadata", accent = palette.accent) { showingMetadata = true }
+        ActionRow(SfIcons.VolumeUp, "Volume", accent = palette.accent) { showingVolume = true }
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
