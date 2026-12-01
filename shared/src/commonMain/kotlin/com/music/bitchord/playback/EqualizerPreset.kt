@@ -25,6 +25,12 @@ enum class EqualizerPreset(vararg val bandsDb: Float) {
     TREBLE_CUT(0f, 0f, 0f, 0f, -1.5f, -3.5f, -5f),
     LOUDNESS(6f, 3.5f, 0f, -1.5f, -1f, 2f, 5f),
     SPOKEN_WORD(-5f, -2.5f, 1.5f, 4f, 3.5f, 1.5f, -2f),
+    /**
+     * From a ten-band Pop curve (31 Hz to 16 kHz: +1.5, +4.5, +5.85, +3, +1.5, 0, 0, 0, +1.5, +3 dB),
+     * laid onto this equaliser's seven centres by interpolating between its bands on a log
+     * frequency axis: a strong low end with the mids left alone and a lift on top.
+     */
+    POP(4.4f, 5.1f, 2f, 0f, 0f, 0.9f, 2.7f),
     ELECTRONIC(5f, 3f, -1f, 0f, 1f, 3f, 4f),
     ROCK(4f, 2.5f, -1f, -1.5f, 1f, 3f, 3.5f),
     HIP_HOP(6f, 4f, 0.5f, -1f, 0.5f, 2f, 2.5f),
@@ -32,13 +38,6 @@ enum class EqualizerPreset(vararg val bandsDb: Float) {
     CLASSICAL(3f, 2f, 0f, 0f, 1f, 2.5f, 3f),
     SMALL_SPEAKERS(5f, 4f, 2f, 0.5f, 0f, -1f, -2f),
     LATE_NIGHT(3f, 1f, 0f, 1.5f, 1f, -1f, -3f),
-
-    /**
-     * From a ten-band Pop curve (31 Hz to 16 kHz: +1.5, +4.5, +5.85, +3, +1.5, 0, 0, 0, +1.5, +3 dB),
-     * laid onto this equaliser's seven centres by interpolating between its bands on a log
-     * frequency axis: a strong low end with the mids left alone and a lift on top.
-     */
-    POP(4.4f, 5.1f, 2f, 0f, 0f, 0.9f, 2.7f),
     CUSTOM,
     ;
 
