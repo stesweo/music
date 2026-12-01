@@ -51,6 +51,10 @@ class XrayReport(
     val tags: List<Pair<String, String>>,
     val hasEmbeddedArt: Boolean,
     val spectrogram: SpectrogramImage?,
+    /** 0 to 100: how faithful the file is to a clean full-bandwidth recording. */
+    val fidelity: Int,
+    /** What moved the score, one short line each. */
+    val fidelityNotes: List<String>,
 )
 
 /**
@@ -260,6 +264,41 @@ object AudioXray {
                 else -> "Lossy codec. The sound reaches about $khz."
             }
         }
+        val notes = ArrayList<String>()
+        val rate = sampleRate ?: 44100
+        var score = 0.0
+        // Source (60): what the codec kept.
+        val source = if (lossless) {
+            val full = cutoff == null || cutoff >= rate / 2 * 0.86 || cutoff >= 21000
+            if (!full) notes += "Lossless file, but the sound stops near ${(cutoff ?: 0) / 1000} kHz (-)"
+            else notes += "Lossless with full bandwidth (+)"
+            if (full) 60.0 else 60.0 * ((cutoff ?: 0) / (rate / 2 * 0.86)).coerceIn(0.2, 1.0)
+        } else {
+            val kbps = bitrate ?: 128
+            notes += "Lossy at ~$kbps kbps (-)"
+            (kbps / 320.0).coerceIn(0.0, 1.0) * 45.0
+        }
+        score += source
+        // Resolution (20).
+        val depth = bitDepth ?: 16
+        val depthPoints = if (depth >= 24) 10.0 else if (depth >= 16) 6.0 else 3.0
+        val ratePoints = if (rate >= 88200) 10.0 else if (rate >= 44100) 6.0 else 3.0
+        if (depth >= 24 || rate >= 88200) notes += "High-resolution format (+)"
+        score += depthPoints + ratePoints
+        // Integrity (20): headroom and dynamics.
+        val clippedShare = clipped * 100.0 / count.coerceAtLeast(1)
+        val clipPoints = when {
+            clipped == 0L -> 10.0
+            clippedShare < 0.01 -> 7.0
+            clippedShare < 0.1 -> 4.0
+            else -> 0.0
+        }
+        if (clipped > 0) notes += "Clipped samples found (-)"
+        val crest = if (peakDb != null && rmsDb != null) peakDb - rmsDb else null
+        val dynamicPoints = if (crest == null) 5.0 else ((crest - 6.0) / 8.0).coerceIn(0.0, 1.0) * 10.0
+        if (crest != null && crest < 8) notes += "Heavily compressed dynamics (-)"
+        score += clipPoints + dynamicPoints
+
         return XrayReport(
             codec = codecName(mime),
             container = container,
@@ -280,6 +319,8 @@ object AudioXray {
             tags = tags,
             hasEmbeddedArt = embeddedArt,
             spectrogram = image,
+            fidelity = score.toInt().coerceIn(0, 100),
+            fidelityNotes = notes,
         )
     }
 

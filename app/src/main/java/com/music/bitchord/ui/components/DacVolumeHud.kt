@@ -108,7 +108,7 @@ fun handleDacVolumeKey(event: KeyEvent): Boolean {
     val code = event.keyCode
     if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) return false
     // Direct volume: the keys move the app's own level in single percents.
-    if (FineVolume.keys.value && DacVolume.level.value == null && !CastController.state.value.casting) {
+    if (FineVolume.enabled.value && DacVolume.level.value == null && !CastController.state.value.casting) {
         if (event.action == KeyEvent.ACTION_DOWN) {
             FineVolume.step(if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
             FineVolume.announce()

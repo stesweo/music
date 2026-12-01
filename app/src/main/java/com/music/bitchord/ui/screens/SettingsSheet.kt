@@ -716,6 +716,21 @@ fun SettingsScreen(
                     )
                 }
             }
+            row("Direct volume control (DVC)", "dvc", "volume") {
+                val dvc by com.music.bitchord.playback.FineVolume.enabled.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.VolumeUp,
+                    title = "Direct volume control (DVC)",
+                    subtitle = "Follows the device volume and takes over from it: the volume keys move it one percent at a time. It does not apply to bit-perfect output.",
+                    trailing = {
+                        IosSwitch(
+                            checked = dvc,
+                            onCheckedChange = com.music.bitchord.playback.FineVolume::setEnabled,
+                        )
+                    },
+                    onClick = { com.music.bitchord.playback.FineVolume.setEnabled(!dvc) },
+                )
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(
