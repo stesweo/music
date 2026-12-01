@@ -49,14 +49,14 @@ jobs:
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
 
-      - name: Build the dev APK
-        run: ./gradlew assembleDevDebug
+      - name: Build the shrunk (R8) APK, debug-signed
+        run: ./gradlew assembleProdBenchmark
 
-      - name: Upload the dev APK
+      - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: bitchord-dev-debug
-          path: app/build/outputs/apk/dev/debug/*arm64-v8a*.apk
+          name: bitchord-benchmark
+          path: app/build/outputs/apk/prod/benchmark/*.apk
 
       # A release asset downloads as the bare .apk, not wrapped in a zip.
       - name: Publish the APK as a release
@@ -65,9 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest app/build/outputs/apk/dev/debug/*arm64-v8a*.apk \
+          gh release create latest app/build/outputs/apk/prod/benchmark/*.apk \
             --title "Latest build" \
-            --notes "arm64-v8a debug build of ${GITHUB_SHA::7}" \
+            --notes "R8-shrunk debug-signed build of ${GITHUB_SHA::7}" \
             --prerelease
 
       - name: Upload test reports
