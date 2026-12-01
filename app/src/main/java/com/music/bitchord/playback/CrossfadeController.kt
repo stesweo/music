@@ -1589,8 +1589,11 @@ class CrossfadeController(
 
         phase = Phase.ARMING
         if (smart) {
-            armAutoMixVisual(out, into, nextIndex, items)
-            items.getOrNull(nextIndex)?.let(onArmAutoMixIncoming)
+            // The plain crossfade above no longer copies the queue, so the
+            // visual needs its own snapshot.
+            val snapshot = List(out.mediaItemCount) { out.getMediaItemAt(it) }
+            armAutoMixVisual(out, into, nextIndex, snapshot)
+            onArmAutoMixIncoming(inItem)
         }
         return true
     }
