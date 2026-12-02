@@ -50,6 +50,9 @@ object FineVolume {
     private var toast: Toast? = null
     private var receiver: BroadcastReceiver? = null
 
+    /** The device level DVC last set, so its own change is not taken for a button press. */
+    @Volatile private var expectedLevel = -1
+
     private val _percent = MutableStateFlow(DEFAULT_PERCENT)
     val percent: StateFlow<Int> = _percent.asStateFlow()
 
@@ -147,6 +150,8 @@ object FineVolume {
         _percent.value = value.coerceIn(0, 100)
         recompute()
         prefs?.edit()?.putInt(KEY_PERCENT, _percent.value)?.apply()
+        // The device follows DVC down to silence: at 0% the system volume is 0 too.
+        if (_enabled.value) pinDevice()
     }
 
     fun step(delta: Int) = setPercent(_percent.value + delta)
@@ -184,10 +189,13 @@ object FineVolume {
         return if (max >= 4) max - 1 else max
     }
 
+    /** Holds the device level: silent when DVC is at 0%, otherwise the fixed level. */
     private fun pinDevice() {
         if (bitPerfect()) return
         val audio = audio() ?: return
-        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, pinnedLevel(audio), 0) }
+        val level = if (_percent.value == 0) 0 else pinnedLevel(audio)
+        expectedLevel = level
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
     }
 
     /** Follows a change made to the device volume from outside the app. */
@@ -202,8 +210,8 @@ object FineVolume {
                 // headset did is the difference from it: one percent a step. Never
                 // the device's own level read as a volume, which is how a press
                 // while the screen was off used to throw this to ~93%.
-                val change = audio.getStreamVolume(AudioManager.STREAM_MUSIC) - pinnedLevel(audio)
-                if (change == 0) return
+                val change = audio.getStreamVolume(AudioManager.STREAM_MUSIC) - expectedLevel
+                if (expectedLevel < 0 || change == 0) return
                 step(change.coerceIn(-3, 3))
                 pinDevice()
             }
