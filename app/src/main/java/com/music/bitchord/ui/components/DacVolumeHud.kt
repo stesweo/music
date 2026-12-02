@@ -31,6 +31,20 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeMute
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Icon
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import android.view.KeyEvent
 import android.view.Window
 import androidx.compose.runtime.Composable
@@ -110,8 +124,12 @@ fun handleDacVolumeKey(event: KeyEvent): Boolean {
     // Direct volume: the keys move the app's own level in single percents.
     if (FineVolume.active && DacVolume.level.value == null && !CastController.state.value.casting) {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            FineVolume.step(if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
-            FineVolume.announce()
+            val direction = if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1
+            val before = FineVolume.percent.value
+            FineVolume.step(direction)
+            VolumeHud.pulse(direction, atLimit = FineVolume.percent.value == before)
+            // A window of its own (the full player) can't show the panel behind it.
+            if (VolumeHud.suppressed) FineVolume.announce()
         }
         return true
     }
@@ -147,6 +165,8 @@ fun DacVolumeKeys() {
 
 private const val HIDE_AFTER_MS = 1500L
 private val HUD_HEIGHT = 156.dp
+private val PANEL_HEIGHT = 190.dp
+private val PANEL_WIDTH = 64.dp
 private val COMPACT_WIDTH = 14.dp
 private val EXPANDED_WIDTH = 50.dp
 private val EDGE_GAP = 10.dp
@@ -170,8 +190,14 @@ private val EDGE_GAP = 10.dp
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun DacVolumeHud(hazeState: HazeState) {
-    val level by DacVolume.level.collectAsStateWithLifecycle()
-    val current = level ?: return
+    val dacLevel by DacVolume.level.collectAsStateWithLifecycle()
+    val dvcPercent by FineVolume.percent.collectAsStateWithLifecycle()
+    val dvcOn by FineVolume.enabled.collectAsStateWithLifecycle()
+    // Direct volume control gets a panel of its own; a USB DAC keeps the slim capsule.
+    val panel = dacLevel == null
+    val current = dacLevel ?: (if (dvcOn && FineVolume.active) dvcPercent / 100f else null) ?: return
+    val hudHeight = if (panel) PANEL_HEIGHT else HUD_HEIGHT
+    val shape = if (panel) RoundedCornerShape(26.dp) else RoundedCornerShape(percent = 50)
 
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -192,7 +218,7 @@ fun DacVolumeHud(hazeState: HazeState) {
         label = "fill",
     )
     val width by androidx.compose.animation.core.animateDpAsState(
-        targetValue = if (dragging) EXPANDED_WIDTH else COMPACT_WIDTH,
+        targetValue = if (panel) PANEL_WIDTH else if (dragging) EXPANDED_WIDTH else COMPACT_WIDTH,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
         label = "width",
     )
@@ -234,8 +260,8 @@ fun DacVolumeHud(hazeState: HazeState) {
     if (!present || VolumeHud.suppressed) return
 
     val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val offscreenPx = with(density) { (EXPANDED_WIDTH + EDGE_GAP * 2).roundToPx() }
-    val heightPx = with(density) { HUD_HEIGHT.toPx() }
+    val offscreenPx = with(density) { (PANEL_WIDTH + EDGE_GAP * 2).roundToPx() }
+    val heightPx = with(density) { hudHeight.toPx() }
     // Lays out nothing but the capsule, so the page under the rest of the
     // screen keeps every touch.
     Box(Modifier.fillMaxSize()) {
@@ -244,8 +270,8 @@ fun DacVolumeHud(hazeState: HazeState) {
                 .align(Alignment.TopEnd)
                 // Level with a phone's volume keys, about a fifth of the way down.
                 .padding(top = screenHeight * 0.2f, end = EDGE_GAP)
-                .height(HUD_HEIGHT)
-                .width(EXPANDED_WIDTH),
+                .height(hudHeight)
+                .width(PANEL_WIDTH),
             contentAlignment = Alignment.CenterEnd,
         ) {
             Box(
@@ -260,8 +286,8 @@ fun DacVolumeHud(hazeState: HazeState) {
                     }
                     .width(width)
                     .fillMaxHeight()
-                    .shadow(10.dp, RoundedCornerShape(percent = 50), clip = false)
-                    .clip(RoundedCornerShape(percent = 50))
+                    .shadow(10.dp, shape, clip = false)
+                    .clip(shape)
                     .then(
                         if (reduceBlur) {
                             Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
@@ -274,7 +300,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                             )
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), shape)
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f
@@ -282,7 +308,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                             onDragStart = {
                                 dragging = true
                                 hideJob?.cancel()
-                                start = DacVolume.level.value ?: 0f
+                                start = DacVolume.level.value ?: (FineVolume.percent.value / 100f)
                                 travelled = 0f
                             },
                             onDragEnd = {
@@ -299,7 +325,11 @@ fun DacVolumeHud(hazeState: HazeState) {
                             change.consume()
                             travelled -= dragAmount
                             val wanted = start + travelled / heightPx
-                            DacVolume.set(wanted.coerceIn(0f, 1f))
+                            if (DacVolume.level.value != null) {
+                                DacVolume.set(wanted.coerceIn(0f, 1f))
+                            } else {
+                                FineVolume.setPercent((wanted.coerceIn(0f, 1f) * 100f).roundToInt())
+                            }
                             // Past either end the capsule follows the finger a little,
                             // with diminishing give, then springs back on release.
                             val over = when {
@@ -317,9 +347,50 @@ fun DacVolumeHud(hazeState: HazeState) {
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .fillMaxHeight(fill.coerceIn(0f, 1f))
-                        .background(Color.White),
+                        .background(if (panel) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.94f) else Color.White),
                 )
-                if (width > COMPACT_WIDTH + 18.dp) {
+                if (panel) {
+                    // The icon and the number sit on the fill once it reaches them, and flip to dark there.
+                    val onFill = fill * PANEL_HEIGHT.value > 74f
+                    val ink = if (onFill) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                    val glyph = when {
+                        current <= 0f -> 0
+                        current < 0.5f -> 1
+                        else -> 2
+                    }
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "${(current * 100f).roundToInt()}%",
+                            color = ink,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.W600,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        AnimatedContent(
+                            targetState = glyph,
+                            transitionSpec = {
+                                (fadeIn(tween(160)) + scaleIn(initialScale = 0.6f)) togetherWith
+                                    (fadeOut(tween(120)) + scaleOut(targetScale = 0.6f))
+                            },
+                            label = "volumeGlyph",
+                        ) { state ->
+                            Icon(
+                                imageVector = when (state) {
+                                    0 -> Icons.AutoMirrored.Rounded.VolumeOff
+                                    1 -> Icons.AutoMirrored.Rounded.VolumeDown
+                                    else -> Icons.AutoMirrored.Rounded.VolumeUp
+                                },
+                                contentDescription = null,
+                                tint = ink,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
+                    }
+                }
+                if (!panel && width > COMPACT_WIDTH + 18.dp) {
                     Icon(
                         imageVector = when {
                             current <= 0f -> Icons.AutoMirrored.Rounded.VolumeMute
