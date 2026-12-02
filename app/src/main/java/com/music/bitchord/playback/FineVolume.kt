@@ -7,9 +7,17 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.BitPerfectMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -47,10 +55,21 @@ object FineVolume {
     /** Whether DVC is on. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** The linear gain the audio chain applies. Read on the audio thread. */
     @Volatile
-    var gain: Float = 1f
-        private set
+    private var curve: Float = 1f
+
+    /**
+     * Whether DVC is doing anything. Bit-perfect output sends the samples on
+     * untouched, so DVC stands aside completely while it is on.
+     */
+    val active: Boolean
+        get() = _enabled.value && !bitPerfect()
+
+    /** The linear gain the audio chain applies. Read on the audio thread. */
+    val gain: Float
+        get() = if (active) curve else 1f
+
+    private fun bitPerfect(): Boolean = AppSettings.bitPerfectMode.value != BitPerfectMode.OFF
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -62,6 +81,13 @@ object FineVolume {
         if (_enabled.value) {
             attach()
             pinDevice()
+        }
+        // Entering bit-perfect hands the volume back to the device; leaving it takes it over again.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            AppSettings.bitPerfectMode.drop(1).distinctUntilChanged().collect {
+                if (!_enabled.value) return@collect
+                if (bitPerfect()) handBack() else pinDevice()
+            }
         }
     }
 
@@ -82,14 +108,8 @@ object FineVolume {
             attach()
         } else {
             detach()
+            if (!bitPerfect()) handBack()
             _enabled.value = false
-            // Hand the level back to the device volume.
-            if (audio != null) {
-                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                runCatching {
-                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, (_percent.value / 100f * max).roundToInt(), 0)
-                }
-            }
             recompute()
         }
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.putInt(KEY_PERCENT, _percent.value)?.apply()
@@ -112,12 +132,22 @@ object FineVolume {
 
     private fun recompute() {
         val linear = _percent.value / 100f
-        gain = if (_enabled.value) linear * linear else 1f
+        curve = linear * linear
+    }
+
+    /** Puts the device volume at the level DVC was holding. */
+    private fun handBack() {
+        val audio = audio() ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        runCatching {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, (_percent.value / 100f * max).roundToInt(), 0)
+        }
     }
 
     private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
 
     private fun pinDevice() {
+        if (bitPerfect()) return
         val audio = audio() ?: return
         runCatching {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
@@ -130,7 +160,7 @@ object FineVolume {
         if (receiver != null) return
         val created = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (!_enabled.value || intent?.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
+                if (!active || intent?.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
                 val audio = audio() ?: return
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
