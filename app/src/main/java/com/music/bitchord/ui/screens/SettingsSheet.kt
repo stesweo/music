@@ -721,7 +721,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Direct volume control (DVC)",
-                    subtitle = "Follows the device volume and takes over from it: the volume keys move it one percent at a time. It does not apply to bit-perfect output.",
                     trailing = {
                         IosSwitch(
                             checked = dvc,
@@ -736,7 +735,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Volume panel in player",
-                    subtitle = "Show the DVC volume panel over the full player. Turn off to hide it there.",
                     trailing = {
                         IosSwitch(
                             checked = inPlayer,
@@ -751,7 +749,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Cubic perceptual taper (x\u00B3)",
-                    subtitle = "A volume curve modelled on the ear's sensitivity, so each step feels the same size at low, medium and high levels. Off uses a gentler x\u00B2 curve.",
                     trailing = {
                         IosSwitch(
                             checked = cubic,
@@ -770,8 +767,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Maximum device volume",
-                    subtitle = "For your hearing. While DVC is on, the phone's volume is held at this share of its range and DVC's 100% sits there. Tap to change.",
-                    trailing = { Text("$ceiling%") },
+                    value = "$ceiling%",
                     onClick = { next() },
                 )
             }
