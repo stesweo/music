@@ -41,7 +41,15 @@ object FineVolume {
     private const val KEY_ENABLED = "dvc_enabled"
     private const val KEY_PANEL_IN_PLAYER = "panel_in_player"
     private const val KEY_CUBIC = "cubic_taper"
+    private const val KEY_CEILING = "device_ceiling"
     private const val DEFAULT_PERCENT = 15
+
+    /** What a launch, or switching DVC on, may start at, however loud the last session ended. */
+    private const val START_CAP = 30
+    private const val DEFAULT_CEILING = 50
+
+    /** The device-volume ceilings the setting steps through, in percent of the device's range. */
+    val CEILINGS = listOf(30, 40, 50, 60, 75, 100)
     private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
@@ -55,6 +63,15 @@ object FineVolume {
 
     private val _percent = MutableStateFlow(DEFAULT_PERCENT)
     val percent: StateFlow<Int> = _percent.asStateFlow()
+
+    private val _ceiling = MutableStateFlow(DEFAULT_CEILING)
+
+    /**
+     * The most the device volume is ever raised to while DVC holds it, in
+     * percent of its range. DVC's own 100% sits here, so even if the app's gain
+     * stage were skipped, the sound could not be louder than this.
+     */
+    val ceiling: StateFlow<Int> = _ceiling.asStateFlow()
 
     private val _cubic = MutableStateFlow(true)
 
@@ -91,7 +108,8 @@ object FineVolume {
         appContext = context.applicationContext
         val saved = appContext!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = saved
-        _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, 100)
+        _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, START_CAP)
+        _ceiling.value = saved.getInt(KEY_CEILING, DEFAULT_CEILING).coerceIn(10, 100)
         _enabled.value = saved.getBoolean(KEY_ENABLED, false)
         _panelInPlayer.value = saved.getBoolean(KEY_PANEL_IN_PLAYER, true)
         _cubic.value = saved.getBoolean(KEY_CUBIC, true)
@@ -119,7 +137,7 @@ object FineVolume {
                 if (max > 0) {
                     val device = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt().coerceIn(0, 100)
                     // A device already at full is never a level anyone chose to start music at.
-                    _percent.value = if (device >= 100) DEFAULT_PERCENT else device
+                    _percent.value = if (device >= 100) DEFAULT_PERCENT else minOf(device, START_CAP)
                 }
             }
             _enabled.value = true
@@ -133,6 +151,12 @@ object FineVolume {
             recompute()
         }
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.putInt(KEY_PERCENT, _percent.value)?.apply()
+    }
+
+    fun setCeiling(value: Int) {
+        _ceiling.value = value.coerceIn(10, 100)
+        prefs?.edit()?.putInt(KEY_CEILING, _ceiling.value)?.apply()
+        if (_enabled.value) pinDevice()
     }
 
     fun setCubic(on: Boolean) {
@@ -173,20 +197,21 @@ object FineVolume {
         val audio = audio() ?: return
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         runCatching {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, (_percent.value / 100f * max).roundToInt(), 0)
+            // Never above the ceiling: handing back must not make anything louder than it was.
+            val level = minOf((_percent.value / 100f * max).roundToInt(), pinnedLevel(audio))
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
         }
     }
 
     private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
 
     /**
-     * The device level DVC holds. One step under full, so a press of a device
-     * button in either direction shows up as a difference from it. At full a
-     * press of "up" would change nothing and could not be seen.
+     * The device level DVC holds: the ceiling, well under full. A press of a
+     * device button in either direction shows up as a difference from it.
      */
     private fun pinnedLevel(audio: AudioManager): Int {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        return if (max >= 4) max - 1 else max
+        return (max * _ceiling.value / 100f).roundToInt().coerceIn(1, max)
     }
 
     /** Holds the device level: silent when DVC is at 0%, otherwise the fixed level. */

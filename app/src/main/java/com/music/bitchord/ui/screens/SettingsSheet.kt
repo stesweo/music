@@ -761,6 +761,20 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setCubic(!cubic) },
                 )
             }
+            row("Maximum device volume", "safe", "hearing", "limit", "ceiling", "dvc") {
+                val ceiling by com.music.bitchord.playback.FineVolume.ceiling.collectAsStateWithLifecycle()
+                val next = {
+                    val steps = com.music.bitchord.playback.FineVolume.CEILINGS
+                    com.music.bitchord.playback.FineVolume.setCeiling(steps.firstOrNull { it > ceiling } ?: steps.first())
+                }
+                SettingsRow(
+                    icon = SfIcons.VolumeUp,
+                    title = "Maximum device volume",
+                    subtitle = "For your hearing. While DVC is on, the phone's volume is held at this share of its range and DVC's 100% sits there. Tap to change.",
+                    trailing = { Text("$ceiling%") },
+                    onClick = { next() },
+                )
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(
