@@ -268,7 +268,7 @@ object AudioXray {
         val rate = sampleRate ?: 44100
         var score = 0.0
         // Source (60): what the codec kept.
-        val source = if (lossless) {
+        val sourcePoints = if (lossless) {
             val full = cutoff == null || cutoff >= rate / 2 * 0.86 || cutoff >= 21000
             if (!full) notes += "Lossless file, but the sound stops near ${(cutoff ?: 0) / 1000} kHz (-)"
             else notes += "Lossless with full bandwidth (+)"
@@ -278,7 +278,7 @@ object AudioXray {
             notes += "Lossy at ~$kbps kbps (-)"
             (kbps / 320.0).coerceIn(0.0, 1.0) * 45.0
         }
-        score += source
+        score += sourcePoints
         // Resolution (20).
         val depth = bitDepth ?: 16
         val depthPoints = if (depth >= 24) 10.0 else if (depth >= 16) 6.0 else 3.0
