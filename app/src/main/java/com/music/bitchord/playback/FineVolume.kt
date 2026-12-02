@@ -40,6 +40,7 @@ object FineVolume {
     private const val KEY_PERCENT = "percent"
     private const val KEY_ENABLED = "dvc_enabled"
     private const val KEY_PANEL_IN_PLAYER = "panel_in_player"
+    private const val KEY_CUBIC = "cubic_taper"
     private const val DEFAULT_PERCENT = 15
     private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
@@ -51,6 +52,11 @@ object FineVolume {
 
     private val _percent = MutableStateFlow(DEFAULT_PERCENT)
     val percent: StateFlow<Int> = _percent.asStateFlow()
+
+    private val _cubic = MutableStateFlow(true)
+
+    /** Whether the level follows the cubic perceptual taper (x³) rather than the gentler x². */
+    val cubic: StateFlow<Boolean> = _cubic.asStateFlow()
 
     private val _panelInPlayer = MutableStateFlow(true)
 
@@ -85,6 +91,7 @@ object FineVolume {
         _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, 100)
         _enabled.value = saved.getBoolean(KEY_ENABLED, false)
         _panelInPlayer.value = saved.getBoolean(KEY_PANEL_IN_PLAYER, true)
+        _cubic.value = saved.getBoolean(KEY_CUBIC, true)
         recompute()
         if (_enabled.value) {
             attach()
@@ -125,6 +132,12 @@ object FineVolume {
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.putInt(KEY_PERCENT, _percent.value)?.apply()
     }
 
+    fun setCubic(on: Boolean) {
+        _cubic.value = on
+        recompute()
+        prefs?.edit()?.putBoolean(KEY_CUBIC, on)?.apply()
+    }
+
     fun setPanelInPlayer(on: Boolean) {
         _panelInPlayer.value = on
         prefs?.edit()?.putBoolean(KEY_PANEL_IN_PLAYER, on)?.apply()
@@ -147,7 +160,7 @@ object FineVolume {
 
     private fun recompute() {
         val linear = _percent.value / 100f
-        curve = linear * linear
+        curve = if (_cubic.value) linear * linear * linear else linear * linear
     }
 
     /** Puts the device volume at the level DVC was holding. */
@@ -161,12 +174,20 @@ object FineVolume {
 
     private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
 
+    /**
+     * The device level DVC holds. One step under full, so a press of a device
+     * button in either direction shows up as a difference from it. At full a
+     * press of "up" would change nothing and could not be seen.
+     */
+    private fun pinnedLevel(audio: AudioManager): Int {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        return if (max >= 4) max - 1 else max
+    }
+
     private fun pinDevice() {
         if (bitPerfect()) return
         val audio = audio() ?: return
-        runCatching {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
-        }
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, pinnedLevel(audio), 0) }
     }
 
     /** Follows a change made to the device volume from outside the app. */
@@ -177,10 +198,13 @@ object FineVolume {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (!active || intent?.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
                 val audio = audio() ?: return
-                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                if (max <= 0 || current >= max) return
-                setPercent((current * 100f / max).roundToInt())
+                // The device is held at a fixed level, so what a button press or a
+                // headset did is the difference from it: one percent a step. Never
+                // the device's own level read as a volume, which is how a press
+                // while the screen was off used to throw this to ~93%.
+                val change = audio.getStreamVolume(AudioManager.STREAM_MUSIC) - pinnedLevel(audio)
+                if (change == 0) return
+                step(change.coerceIn(-3, 3))
                 pinDevice()
             }
         }

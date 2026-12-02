@@ -746,6 +746,21 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setPanelInPlayer(!inPlayer) },
                 )
             }
+            row("Cubic perceptual taper", "cubic", "taper", "volume", "curve", "dvc") {
+                val cubic by com.music.bitchord.playback.FineVolume.cubic.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.VolumeUp,
+                    title = "Cubic perceptual taper (x\u00B3)",
+                    subtitle = "A volume curve modelled on the ear's sensitivity, so each step feels the same size at low, medium and high levels. Off uses a gentler x\u00B2 curve.",
+                    trailing = {
+                        IosSwitch(
+                            checked = cubic,
+                            onCheckedChange = com.music.bitchord.playback.FineVolume::setCubic,
+                        )
+                    },
+                    onClick = { com.music.bitchord.playback.FineVolume.setCubic(!cubic) },
+                )
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(
