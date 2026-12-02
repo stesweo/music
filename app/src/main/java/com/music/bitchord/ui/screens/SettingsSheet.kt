@@ -731,6 +731,21 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setEnabled(!dvc) },
                 )
             }
+            row("Volume panel in player", "volume", "panel", "dvc") {
+                val inPlayer by com.music.bitchord.playback.FineVolume.panelInPlayer.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.VolumeUp,
+                    title = "Volume panel in player",
+                    subtitle = "Show the DVC volume panel over the full player. Turn off to hide it there.",
+                    trailing = {
+                        IosSwitch(
+                            checked = inPlayer,
+                            onCheckedChange = com.music.bitchord.playback.FineVolume::setPanelInPlayer,
+                        )
+                    },
+                    onClick = { com.music.bitchord.playback.FineVolume.setPanelInPlayer(!inPlayer) },
+                )
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(

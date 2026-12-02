@@ -1086,7 +1086,8 @@ private fun BitChordApp(
     val libraryAllArtists = remember(localLibrarySongs, artistPhotoVersion) {
         LocalGroups.artistsOf("local:all", localLibrarySongs)
     }
-    val devicePlaylistItems = offlinePlaylists.map { playlist ->
+    // Liked songs stays on top; the rest, newest first.
+    val devicePlaylistItems = (offlinePlaylists.filter { it.isLiked } + offlinePlaylists.filterNot { it.isLiked }.asReversed()).map { playlist ->
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
@@ -5218,6 +5219,7 @@ private fun BitChordApp(
                             nowPlaying(playerSong)
                         }
                     }
+                    DacVolumeHud(playerMenuHaze, inPlayer = true)
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
                         anchor = songMenuAnchor,

@@ -39,6 +39,8 @@ object FineVolume {
     private const val PREFS = "fine_volume"
     private const val KEY_PERCENT = "percent"
     private const val KEY_ENABLED = "dvc_enabled"
+    private const val KEY_PANEL_IN_PLAYER = "panel_in_player"
+    private const val DEFAULT_PERCENT = 15
     private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
@@ -47,8 +49,13 @@ object FineVolume {
     private var toast: Toast? = null
     private var receiver: BroadcastReceiver? = null
 
-    private val _percent = MutableStateFlow(100)
+    private val _percent = MutableStateFlow(DEFAULT_PERCENT)
     val percent: StateFlow<Int> = _percent.asStateFlow()
+
+    private val _panelInPlayer = MutableStateFlow(true)
+
+    /** Whether the volume panel is also drawn over the full player. */
+    val panelInPlayer: StateFlow<Boolean> = _panelInPlayer.asStateFlow()
 
     private val _enabled = MutableStateFlow(false)
 
@@ -75,8 +82,9 @@ object FineVolume {
         appContext = context.applicationContext
         val saved = appContext!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = saved
-        _percent.value = saved.getInt(KEY_PERCENT, 100).coerceIn(0, 100)
+        _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, 100)
         _enabled.value = saved.getBoolean(KEY_ENABLED, false)
+        _panelInPlayer.value = saved.getBoolean(KEY_PANEL_IN_PLAYER, true)
         recompute()
         if (_enabled.value) {
             attach()
@@ -99,7 +107,9 @@ object FineVolume {
             if (audio != null) {
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 if (max > 0) {
-                    _percent.value = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt().coerceIn(0, 100)
+                    val device = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt().coerceIn(0, 100)
+                    // A device already at full is never a level anyone chose to start music at.
+                    _percent.value = if (device >= 100) DEFAULT_PERCENT else device
                 }
             }
             _enabled.value = true
@@ -113,6 +123,11 @@ object FineVolume {
             recompute()
         }
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.putInt(KEY_PERCENT, _percent.value)?.apply()
+    }
+
+    fun setPanelInPlayer(on: Boolean) {
+        _panelInPlayer.value = on
+        prefs?.edit()?.putBoolean(KEY_PANEL_IN_PLAYER, on)?.apply()
     }
 
     fun setPercent(value: Int) {
