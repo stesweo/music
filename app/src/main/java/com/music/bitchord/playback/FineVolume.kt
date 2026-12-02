@@ -4,7 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.music.bitchord.data.settings.AppSettings
@@ -18,21 +20,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * Direct volume control (DVC): the volume in whole percent, 0 to 100, applied
- * as a gain inside the app's own audio chain instead of Android's coarse steps.
+ * Direct volume control (DVC): the volume in whole percent, 0 to 100, one
+ * percent at a time, instead of Android's coarse steps.
  *
- * Switched on, it takes over from the device volume. It starts from wherever
- * the device volume was, then pins the device at full so the app's own level
- * is the only one in the way. The volume keys move it one percent at a time,
- * and a change made anywhere else (the system panel, a headset button) is
- * adopted and the device pinned again. Switched off, the level is handed back
- * to the device volume.
+ * The device volume mirrors it: at 20% the system volume sits at 20% too, at
+ * 2% at its lowest audible step. The device's steps are too coarse for the
+ * rest, so the app's own gain makes up the difference and the sound follows
+ * the DVC level exactly. A change made on the device (a button, a headset)
+ * is adopted the other way.
  *
- * 100% leaves the audio untouched; below that the level follows a squared
- * curve, so each percent feels about the same size to the ear.
+ * DVC starts at 0 when it is switched on. It never goes above [ceiling], the
+ * most the listener allows, so the sound cannot be louder than that.
  */
 object FineVolume {
 
@@ -44,14 +46,14 @@ object FineVolume {
     private const val KEY_CEILING = "device_ceiling"
     private const val DEFAULT_PERCENT = 15
 
-    /** What a launch, or switching DVC on, may start at, however loud the last session ended. */
+    /** What a launch may start at, however loud the last session ended. */
     private const val START_CAP = 30
     private const val DEFAULT_CEILING = 50
-
-    /** The device-volume ceilings the setting steps through, in percent of the device's range. */
-    val CEILINGS = listOf(30, 40, 50, 60, 75, 100)
     private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+
+    /** The ceilings the setting steps through, in percent. */
+    val CEILINGS = listOf(30, 40, 50, 60, 75, 100)
 
     private var prefs: android.content.SharedPreferences? = null
     private var appContext: Context? = null
@@ -61,16 +63,17 @@ object FineVolume {
     /** The device level DVC last set, so its own change is not taken for a button press. */
     @Volatile private var expectedLevel = -1
 
+    @Volatile private var curve = 1f
+
+    /** How much of full volume the device level lets through, as the device reports it. */
+    @Volatile private var deviceLinear = 1f
+
     private val _percent = MutableStateFlow(DEFAULT_PERCENT)
     val percent: StateFlow<Int> = _percent.asStateFlow()
 
     private val _ceiling = MutableStateFlow(DEFAULT_CEILING)
 
-    /**
-     * The most the device volume is ever raised to while DVC holds it, in
-     * percent of its range. DVC's own 100% sits here, so even if the app's gain
-     * stage were skipped, the sound could not be louder than this.
-     */
+    /** The loudest DVC goes, in percent. */
     val ceiling: StateFlow<Int> = _ceiling.asStateFlow()
 
     private val _cubic = MutableStateFlow(true)
@@ -88,9 +91,6 @@ object FineVolume {
     /** Whether DVC is on. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    @Volatile
-    private var curve: Float = 1f
-
     /**
      * Whether DVC is doing anything. Bit-perfect output sends the samples on
      * untouched, so DVC stands aside completely while it is on.
@@ -100,7 +100,7 @@ object FineVolume {
 
     /** The linear gain the audio chain applies. Read on the audio thread. */
     val gain: Float
-        get() = if (active) curve else 1f
+        get() = if (active) minOf(1f, curve / deviceLinear.coerceAtLeast(0.00001f)) else 1f
 
     private fun bitPerfect(): Boolean = AppSettings.bitPerfectMode.value != BitPerfectMode.OFF
 
@@ -108,55 +108,56 @@ object FineVolume {
         appContext = context.applicationContext
         val saved = appContext!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = saved
-        _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, START_CAP)
         _ceiling.value = saved.getInt(KEY_CEILING, DEFAULT_CEILING).coerceIn(10, 100)
+        _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, minOf(START_CAP, _ceiling.value))
         _enabled.value = saved.getBoolean(KEY_ENABLED, false)
         _panelInPlayer.value = saved.getBoolean(KEY_PANEL_IN_PLAYER, true)
         _cubic.value = saved.getBoolean(KEY_CUBIC, true)
         recompute()
         if (_enabled.value) {
             attach()
-            pinDevice()
+            mirror()
         }
         // Entering bit-perfect hands the volume back to the device; leaving it takes it over again.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             AppSettings.bitPerfectMode.drop(1).distinctUntilChanged().collect {
                 if (!_enabled.value) return@collect
-                if (bitPerfect()) handBack() else pinDevice()
+                if (bitPerfect()) handBack() else mirror()
             }
         }
     }
 
     fun setEnabled(on: Boolean) {
         if (on == _enabled.value) return
-        val audio = audio()
         if (on) {
-            // Start from where the device volume is, so nothing jumps.
-            if (audio != null) {
-                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                if (max > 0) {
-                    val device = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max).roundToInt().coerceIn(0, 100)
-                    // A device already at full is never a level anyone chose to start music at.
-                    _percent.value = if (device >= 100) DEFAULT_PERCENT else minOf(device, START_CAP)
-                }
-            }
+            // Like the device volume at its lowest: nothing plays until it is raised.
+            _percent.value = 0
             _enabled.value = true
             recompute()
-            pinDevice()
+            mirror()
             attach()
         } else {
             detach()
             if (!bitPerfect()) handBack()
             _enabled.value = false
-            recompute()
+            deviceLinear = 1f
         }
         prefs?.edit()?.putBoolean(KEY_ENABLED, on)?.putInt(KEY_PERCENT, _percent.value)?.apply()
     }
 
+    fun setPercent(value: Int) {
+        _percent.value = value.coerceIn(0, _ceiling.value)
+        recompute()
+        prefs?.edit()?.putInt(KEY_PERCENT, _percent.value)?.apply()
+        if (_enabled.value) mirror()
+    }
+
+    fun step(delta: Int) = setPercent(_percent.value + delta)
+
     fun setCeiling(value: Int) {
         _ceiling.value = value.coerceIn(10, 100)
         prefs?.edit()?.putInt(KEY_CEILING, _ceiling.value)?.apply()
-        if (_enabled.value) pinDevice()
+        if (_percent.value > _ceiling.value) setPercent(_ceiling.value)
     }
 
     fun setCubic(on: Boolean) {
@@ -170,16 +171,6 @@ object FineVolume {
         prefs?.edit()?.putBoolean(KEY_PANEL_IN_PLAYER, on)?.apply()
     }
 
-    fun setPercent(value: Int) {
-        _percent.value = value.coerceIn(0, 100)
-        recompute()
-        prefs?.edit()?.putInt(KEY_PERCENT, _percent.value)?.apply()
-        // The device follows DVC down to silence: at 0% the system volume is 0 too.
-        if (_enabled.value) pinDevice()
-    }
-
-    fun step(delta: Int) = setPercent(_percent.value + delta)
-
     /** Tells the listener the level after a hardware key press. */
     fun announce() {
         val context = appContext ?: return
@@ -192,35 +183,61 @@ object FineVolume {
         curve = if (_cubic.value) linear * linear * linear else linear * linear
     }
 
-    /** Puts the device volume at the level DVC was holding. */
+    private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
+
+    /** Moves the device volume to the DVC level: the same percent, never below the first step unless silent. */
+    private fun mirror() {
+        if (bitPerfect()) return
+        val audio = audio() ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val percent = _percent.value
+        val level = if (percent == 0) 0 else ceil(percent / 100f * max).toInt().coerceIn(1, max)
+        expectedLevel = level
+        deviceLinear = linearOf(audio, level, max)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
+    }
+
+    /** Leaves the device at the level that sounds like DVC did, for the volume to carry on without it. */
     private fun handBack() {
         val audio = audio() ?: return
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        runCatching {
-            // Never above the ceiling: handing back must not make anything louder than it was.
-            val level = minOf((_percent.value / 100f * max).roundToInt(), pinnedLevel(audio))
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
+        val cap = (max * _ceiling.value / 100f).roundToInt().coerceIn(1, max)
+        val level = if (_percent.value == 0) {
+            0
+        } else {
+            (1..cap).firstOrNull { linearOf(audio, it, max) >= curve } ?: cap
         }
-    }
-
-    private fun audio(): AudioManager? = appContext?.getSystemService(AudioManager::class.java)
-
-    /**
-     * The device level DVC holds: the ceiling, well under full. A press of a
-     * device button in either direction shows up as a difference from it.
-     */
-    private fun pinnedLevel(audio: AudioManager): Int {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        return (max * _ceiling.value / 100f).roundToInt().coerceIn(1, max)
-    }
-
-    /** Holds the device level: silent when DVC is at 0%, otherwise the fixed level. */
-    private fun pinDevice() {
-        if (bitPerfect()) return
-        val audio = audio() ?: return
-        val level = if (_percent.value == 0) 0 else pinnedLevel(audio)
-        expectedLevel = level
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
+    }
+
+    /** How much of full volume device [level] lets through, from the device's own table where it has one. */
+    private fun linearOf(audio: AudioManager, level: Int, max: Int): Float {
+        if (level >= max) return 1f
+        if (level <= 0) return 0.00001f
+        if (Build.VERSION.SDK_INT >= 28) {
+            runCatching {
+                val type = outputType(audio)
+                val gap = audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, level, type) -
+                    audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, max, type)
+                if (!gap.isNaN() && !gap.isInfinite()) {
+                    return Math.pow(10.0, gap / 20.0).toFloat().coerceIn(0.00001f, 1f)
+                }
+            }
+        }
+        val ratio = level / max.toFloat()
+        return ratio * ratio
+    }
+
+    private fun outputType(audio: AudioManager): Int {
+        val devices = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val order = listOf(
+            listOf(AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET),
+            listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES),
+            listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP),
+            listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+        )
+        return order.firstNotNullOfOrNull { types -> devices.firstOrNull { it.type in types } }?.type
+            ?: AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
     }
 
     /** Follows a change made to the device volume from outside the app. */
@@ -231,14 +248,10 @@ object FineVolume {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (!active || intent?.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
                 val audio = audio() ?: return
-                // The device is held at a fixed level, so what a button press or a
-                // headset did is the difference from it: one percent a step. Never
-                // the device's own level read as a volume, which is how a press
-                // while the screen was off used to throw this to ~93%.
-                val change = audio.getStreamVolume(AudioManager.STREAM_MUSIC) - expectedLevel
-                if (expectedLevel < 0 || change == 0) return
-                step(change.coerceIn(-3, 3))
-                pinDevice()
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val current = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                if (max <= 0 || current == expectedLevel) return
+                setPercent((current * 100f / max).roundToInt())
             }
         }
         receiver = created

@@ -721,6 +721,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Direct volume control (DVC)",
+                    subtitle = "Volume in 1% steps, in step with the system volume.",
                     trailing = {
                         IosSwitch(
                             checked = dvc,
@@ -735,6 +736,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Volume panel in player",
+                    subtitle = "Show the volume panel over the full player.",
                     trailing = {
                         IosSwitch(
                             checked = inPlayer,
@@ -749,6 +751,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Cubic perceptual taper (x\u00B3)",
+                    subtitle = "A volume curve that follows how the ear hears loudness.",
                     trailing = {
                         IosSwitch(
                             checked = cubic,
@@ -767,6 +770,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Maximum device volume",
+                    subtitle = "The loudest DVC can go, for your hearing.",
                     value = "$ceiling%",
                     onClick = { next() },
                 )
