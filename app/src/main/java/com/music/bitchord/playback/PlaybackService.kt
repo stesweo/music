@@ -1460,7 +1460,7 @@ class PlaybackService : MediaLibraryService() {
                 .setChannelId(CHANNEL_ID)
                 .setChannelName(R.string.playback_channel_name)
                 .build()
-                .apply { setSmallIcon(R.drawable.ic_notification_logo) },
+                .apply { setSmallIcon(R.drawable.ic_notification_note) },
         )
 
         // Both the player screen and notification route their Shuffle command

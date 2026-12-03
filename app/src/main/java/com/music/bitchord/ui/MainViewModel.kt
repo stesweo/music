@@ -3227,6 +3227,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun openLocalGroup(group: LocalGroup) {
         if (_detailStack.value.lastOrNull()?.browseId == group.browseId) return
+        // A device artist opens straight onto their online profile when there
+        // is internet and an artist of exactly that name — the offline page is
+        // never shown first. Offline or no exact match: the offline page.
+        if (LocalGroups.isArtist(group.browseId) && com.music.bitchord.data.Connectivity.online.value) {
+            viewModelScope.launch {
+                val hit = onlineArtistCache[group.title.normalizedName()] ?: runCatching {
+                    YtMusicRepository.search(group.title, SearchFilter.ARTISTS).getOrNull()
+                        ?.filterIsInstance<SearchResult.Browse>()
+                        ?.map { it.item }
+                        ?.firstOrNull { it.type == BrowseType.ARTIST && it.title.normalizedName() == group.title.normalizedName() }
+                }.getOrNull()?.also { onlineArtistCache[group.title.normalizedName()] = it }
+                if (hit != null) {
+                    openDetail(hit.browseId, hit.title, hit.subtitle, hit.thumbnailUrl, BrowseType.ARTIST, offlineOnly = true)
+                } else {
+                    pushLocalGroup(group)
+                }
+            }
+            return
+        }
+        pushLocalGroup(group)
+    }
+
+    private val onlineArtistCache = HashMap<String, com.music.bitchord.data.model.BrowseItem>()
+
+    private fun pushLocalGroup(group: LocalGroup) {
         _detailStack.value += DetailPage(
             browseId = group.browseId,
             title = group.title,
