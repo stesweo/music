@@ -126,6 +126,9 @@ object SpotifyImages {
         token
     }
 
+    /** Whether Spotify's anonymous token could be had at all — false when offline or blocked. */
+    suspend fun reachable(): Boolean = withContext(Dispatchers.IO) { accessToken() != null }
+
     private fun searchUrl(query: String): String {
         val variables = buildJsonObject {
             put("searchTerm", query)

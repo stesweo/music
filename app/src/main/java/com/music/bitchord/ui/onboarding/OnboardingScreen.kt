@@ -119,7 +119,7 @@ fun OnboardingScreen(
 
     // The mesh never settles on one palette: each crossfade is as long as the
     // hold, so one runs straight into the next.
-    val palette = cyclingMeshPalette(if (page == PAGE_NAME) WelcomeMeshPalettes else ConnectPalettes)
+    val palette = cyclingMeshPalette(MonoPalettes)
 
     Box(
         modifier
@@ -438,6 +438,14 @@ private const val PAGE_CONNECT = 1
 private const val NAME_LIMIT = 40
 
 /** The account page keeps leaning into YouTube's red while it moves. */
+/** Charcoal to silver, in slow drifts: the welcome pages in the app's own monochrome. */
+private val MonoPalettes = listOf(
+    MeshPalette(listOf(Color(0xFF3B4147), Color(0xFF0B0D0F), Color(0xFF5B6269), Color(0xFF15181B))),
+    MeshPalette(listOf(Color(0xFF14171A), Color(0xFF4A5157), Color(0xFF0D0F11), Color(0xFF2E3338))),
+    MeshPalette(listOf(Color(0xFF50575E), Color(0xFF101214), Color(0xFF262A2E), Color(0xFF6A7279))),
+    MeshPalette(listOf(Color(0xFF1B1E21), Color(0xFF353A40), Color(0xFF080A0B), Color(0xFF454B52))),
+)
+
 private val ConnectPalettes = listOf(
     MeshPalette(listOf(Color(0xFFFF1E3C), Color(0xFFC2185B), Color(0xFFFF8F3D), Color(0xFF4A1C8C))),
     MeshPalette(listOf(Color(0xFFE53935), Color(0xFFFF6E40), Color(0xFFAD1457), Color(0xFF311B92))),

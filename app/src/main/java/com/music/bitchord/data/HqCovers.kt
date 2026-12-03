@@ -57,6 +57,39 @@ object HqCovers {
         return song.copy(thumbnailUrl = file.toURI().toString() + "?v=" + file.lastModified())
     }
 
+    /** Looks for a sharper cover for [song] right now, ignoring earlier checks; says what happened. */
+    suspend fun refreshNow(context: Context, song: Song): String {
+        val id = idOf(song.localUri) ?: return "This song isn't a file on the device."
+        val uri = song.localUri ?: return "This song isn't a file on the device."
+        if (dir == null) init(context)
+        return runCatching {
+            if (!SpotifyImages.reachable()) return "Couldn't reach Spotify. Check the connection and try again."
+            val side = embeddedSide(context, uri)
+            val url = SpotifyImages.trackCover(song.artist, song.title)
+                ?: return "Spotify has no track matching \"${song.title}\" by ${song.artist}."
+            val target = File(dir ?: return "Storage isn't ready.", "$id.jpg")
+            val tmp = File(target.parentFile, "$id.tmp")
+            Http.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                if (!r.isSuccessful) return "Spotify's picture couldn't be downloaded (HTTP ${r.code})."
+                tmp.outputStream().use { out -> r.body?.byteStream()?.copyTo(out) }
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(tmp.path, bounds)
+            val got = minOf(bounds.outWidth, bounds.outHeight)
+            if (got <= side || !tmp.renameTo(target)) {
+                tmp.delete()
+                return "The cover in the file (${side}px) is already as sharp as Spotify's (${got}px)."
+            }
+            ids = ids + id
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p ->
+                p.edit().putStringSet(KEY_CHECKED, p.getStringSet(KEY_CHECKED, emptySet()).orEmpty() + id).apply()
+            }
+            OfflinePlaylists.refreshCovers()
+            LocalArtistPhotos.notifyChanged()
+            "Saved a sharper cover (${got}px, was ${side}px). It shows in your playlists and Liked songs."
+        }.getOrElse { "Something went wrong: ${it.message}" }
+    }
+
     private suspend fun upgrade(context: Context, songs: List<Song>) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val checked = prefs.getStringSet(KEY_CHECKED, emptySet()).orEmpty().toMutableSet()

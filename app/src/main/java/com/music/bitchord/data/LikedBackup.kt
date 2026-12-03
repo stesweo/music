@@ -3,7 +3,10 @@ package com.music.bitchord.data
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.content.ContentValues
+import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,18 +67,57 @@ object LikedBackup {
         io.launch { restoreNow() }
     }
 
-    private fun restoreNow(): Boolean = runCatching {
+    private fun restoreNow(): Boolean {
         val context = appContext ?: return false
-        val tree = _folder.value.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return false
-        val file = find(context, tree) ?: return false
-        val text = context.contentResolver.openInputStream(file)?.use { it.readBytes().decodeToString() } ?: return false
-        OfflinePlaylists.restoreFrom(text)
-    }.getOrDefault(false)
+        val fromFolder = runCatching {
+            val tree = _folder.value.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return@runCatching false
+            val file = find(context, tree) ?: return@runCatching false
+            val text = context.contentResolver.openInputStream(file)?.use { it.readBytes().decodeToString() }
+                ?: return@runCatching false
+            OfflinePlaylists.restoreFrom(text)
+        }.getOrDefault(false)
+        if (fromFolder) return true
+        return runCatching {
+            val file = findShared(context) ?: return false
+            val text = context.contentResolver.openInputStream(file)?.use { it.readBytes().decodeToString() } ?: return false
+            OfflinePlaylists.restoreFrom(text)
+        }.getOrDefault(false)
+    }
+
+    /** The copy kept in Documents/BitChord on shared storage — always on, no folder to pick. */
+    private fun findShared(context: Context): Uri? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val collection = MediaStore.Files.getContentUri("external")
+        context.contentResolver.query(
+            collection,
+            arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+            arrayOf(FILE_NAME, "Documents/BitChord%"),
+            "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
+        )?.use { c ->
+            if (c.moveToFirst()) return android.content.ContentUris.withAppendedId(collection, c.getLong(0))
+        }
+        return null
+    }
+
+    private fun writeShared(context: Context, json: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val target = findShared(context) ?: context.contentResolver.insert(
+            MediaStore.Files.getContentUri("external"),
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
+                put(MediaStore.MediaColumns.MIME_TYPE, MIME)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Documents/BitChord/")
+            },
+        ) ?: return
+        context.contentResolver.openOutputStream(target, "wt")?.use { it.write(json.toByteArray()) }
+    }
 
     /** Called after every change to the lists; runs on the caller's background thread. */
     fun write(json: String) {
+        val context = appContext ?: return
+        runCatching { writeShared(context, json) }
         runCatching {
-            val context = appContext ?: return
             val tree = _folder.value.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return
             val target = find(context, tree) ?: run {
                 val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
