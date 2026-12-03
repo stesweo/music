@@ -186,4 +186,29 @@ object SpotifyImages {
                 ?.get("sources")?.let { it as? JsonArray }?.widest()
         }.distinct()
     }
+
+    /**
+     * The album cover of the track that matches [artist] and [title] on Spotify, as the widest
+     * picture there is — or null when no result is that track.
+     */
+    suspend fun trackCover(artist: String, title: String): String? {
+        val items = (search("$artist $title".trim())?.get("tracksV2") as? JsonObject)?.get("items") as? JsonArray
+            ?: return null
+        fun key(v: String) = v.lowercase().substringBefore('(').substringBefore(" - ").filter { it.isLetterOrDigit() }
+        val wantedTitle = key(title)
+        val wantedArtist = key(artist.split(';', ',', '&').firstOrNull().orEmpty())
+        for (entry in items) {
+            val data = ((entry as? JsonObject)?.get("item") as? JsonObject)?.get("data") as? JsonObject ?: continue
+            val name = key(data["name"]?.jsonPrimitive_content().orEmpty())
+            val by = ((data["artists"] as? JsonObject)?.get("items") as? JsonArray).orEmpty()
+                .mapNotNull { ((it as? JsonObject)?.get("profile") as? JsonObject)?.get("name")?.jsonPrimitive_content() }
+                .map(::key)
+            val titleOk = name.isNotEmpty() && (name == wantedTitle || name in wantedTitle || wantedTitle in name)
+            val artistOk = wantedArtist.isEmpty() || by.any { it == wantedArtist || it in wantedArtist || wantedArtist in it }
+            if (!titleOk || !artistOk) continue
+            ((data["albumOfTrack"] as? JsonObject)?.get("coverArt") as? JsonObject)
+                ?.get("sources")?.let { it as? JsonArray }?.widest()?.let { return it }
+        }
+        return null
+    }
 }

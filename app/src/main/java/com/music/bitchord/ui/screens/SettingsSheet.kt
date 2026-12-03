@@ -775,6 +775,20 @@ fun SettingsScreen(
                     onClick = { next() },
                 )
             }
+            row("Liked songs backup", "backup", "liked", "reinstall", "restore", "folder") {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val folder by com.music.bitchord.data.LikedBackup.folder.collectAsStateWithLifecycle()
+                val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+                ) { tree -> if (tree != null) com.music.bitchord.data.LikedBackup.choose(context, tree) }
+                SettingsRow(
+                    icon = SfIcons.Download,
+                    title = "Liked songs backup",
+                    subtitle = "Keeps your liked songs in a folder, so a reinstall brings them back.",
+                    value = if (folder.isEmpty()) "Off" else "On",
+                    onClick = { picker.launch(null) },
+                )
+            }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
             row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
                 SettingsRow(

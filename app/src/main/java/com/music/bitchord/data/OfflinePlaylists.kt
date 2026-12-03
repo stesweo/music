@@ -199,8 +199,14 @@ object OfflinePlaylists {
         synchronized(lock) { publish(change(_playlists.value)) }
     }
 
+    /** Re-reads each song's picture — after a sharper cover was saved for one. */
+    fun refreshCovers() {
+        mutate { it }
+    }
+
     /** Sets the list and the liked set together, Liked pinned first. */
-    private fun publish(list: List<OfflinePlaylist>) {
+    private fun publish(source: List<OfflinePlaylist>) {
+        val list = source.map { p -> p.copy(songs = p.songs.map(HqCovers::apply)) }
         val liked = list.firstOrNull { it.isLiked } ?: OfflinePlaylist(LIKED_ID, likedTitle, emptyList())
         val ordered = listOf(liked.copy(title = likedTitle)) + list.filterNot { it.isLiked }
         _playlists.value = ordered
@@ -228,8 +234,9 @@ object OfflinePlaylists {
         trackNumber = trackNumber,
     )
 
-    private fun load(): List<OfflinePlaylist> {
-        val raw = prefs.getString(KEY_PLAYLISTS, null) ?: return emptyList()
+    private fun load(): List<OfflinePlaylist> = parse(prefs.getString(KEY_PLAYLISTS, null) ?: return emptyList())
+
+    private fun parse(raw: String): List<OfflinePlaylist> {
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).map { i ->
@@ -247,20 +254,43 @@ object OfflinePlaylists {
         }
     }
 
+    /** The whole store as the JSON that is saved on disk and in the backup folder. */
+    fun exportJson(): String = encode(_playlists.value)
+
+    /**
+     * Brings back playlists from a backup — only into a store with no songs in
+     * it yet (a fresh install), so it can never overwrite what is here.
+     */
+    fun restoreFrom(raw: String): Boolean {
+        val restored = parse(raw)
+        if (restored.none { it.songs.isNotEmpty() }) return false
+        synchronized(lock) {
+            if (_playlists.value.any { it.songs.isNotEmpty() }) return false
+            publish(restored)
+        }
+        return true
+    }
+
+    private fun encode(list: List<OfflinePlaylist>): String {
+        val array = JSONArray()
+        list.forEach { playlist ->
+            val songs = JSONArray()
+            playlist.songs.forEach { songs.put(it.toJson()) }
+            array.put(
+                JSONObject()
+                    .put("id", playlist.id)
+                    .put("title", playlist.title)
+                    .put("songs", songs),
+            )
+        }
+        return array.toString()
+    }
+
     private fun persist(list: List<OfflinePlaylist>) {
         runCatching {
-            val array = JSONArray()
-            list.forEach { playlist ->
-                val songs = JSONArray()
-                playlist.songs.forEach { songs.put(it.toJson()) }
-                array.put(
-                    JSONObject()
-                        .put("id", playlist.id)
-                        .put("title", playlist.title)
-                        .put("songs", songs),
-                )
-            }
-            prefs.edit().putString(KEY_PLAYLISTS, array.toString()).apply()
+            val json = encode(list)
+            prefs.edit().putString(KEY_PLAYLISTS, json).apply()
+            LikedBackup.write(json)
         }.onFailure { DebugLog.w("BitChord", "Offline playlists not saved: ${it.message}") }
     }
 

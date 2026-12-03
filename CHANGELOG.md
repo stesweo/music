@@ -5,6 +5,8 @@
 - Direct volume control accelerates the longer a volume button is held.
 - Artist pictures (and the cover search) now come from Spotify (anonymous web-player lookup, ported from FoamPlayer) instead of Deezer/iTunes.
 - New app icon (adaptive + legacy + themed).
+- Liked songs backup: pick a folder in Settings and the liked songs/playlists are kept there; pick it again after a reinstall to get them back.
+- Low-resolution covers on liked/playlist songs are replaced by sharper Spotify covers, saved on the device.
 - Artists and playlists on this device can be given your own cover (three-dot menu: Change cover / Reset cover), now for every playlist too, with in-app cover search (iTunes/Deezer) or a gallery pick.
 # Changelog (latest)
 

@@ -314,7 +314,7 @@ object LocalMediaRepository {
             } else {
                 null
             }
-            return Song(
+            return HqCovers.apply(Song(
                 videoId = videoIdByUri[contentUri] ?: contentUri,
                 title = songTitle,
                 artist = cursor.getString(artist).cleanTag() ?: "Unknown Artist",
@@ -326,7 +326,7 @@ object LocalMediaRepository {
                 localDateAddedSeconds = cursor.getLong(dateAdded),
                 localDateModifiedSeconds = cursor.getLong(dateModified),
                 trackNumber = trackNumber,
-            )
+            ))
         }
     }
 
