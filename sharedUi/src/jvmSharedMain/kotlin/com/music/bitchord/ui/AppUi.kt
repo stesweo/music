@@ -27,6 +27,10 @@ interface AppUiHost {
     @Composable
     fun downloadedIds(): Set<String>
 
+    /** Whether an online [song] is also a file in the device's own collection. */
+    @Composable
+    fun inLocalCollection(song: com.music.bitchord.data.model.Song): Boolean = false
+
     /**
      * A release's motion cover, for Home's Top Picks — the same lookup the
      * album page makes. Null is the normal answer, and the only one where the

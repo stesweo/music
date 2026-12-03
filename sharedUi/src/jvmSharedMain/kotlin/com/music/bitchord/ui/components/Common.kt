@@ -600,7 +600,7 @@ private fun SongRowContent(
             }
         }
         if (downloadedTint != null) {
-            DownloadedBadge(song.videoId, downloadedTint)
+            DownloadedBadge(song, downloadedTint)
         }
         if (selected) {
             Spacer(Modifier.width(8.dp))
@@ -794,6 +794,18 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
  * that can claim a file a file manager has since deleted, until something asks
  * for it and the record is pruned.
  */
+@Composable
+fun DownloadedBadge(song: com.music.bitchord.data.model.Song, tint: Color, modifier: Modifier = Modifier) {
+    if (song.videoId !in AppUi.host.downloadedIds() && !AppUi.host.inLocalCollection(song)) return
+    Spacer(Modifier.width(8.dp))
+    Icon(
+        Icons.Rounded.DownloadDone,
+        contentDescription = stringResource(Res.string.downloaded),
+        tint = tint,
+        modifier = modifier.size(16.dp),
+    )
+}
+
 @Composable
 fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier) {
     if (videoId !in AppUi.host.downloadedIds()) return

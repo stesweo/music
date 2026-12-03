@@ -23,6 +23,12 @@ object AndroidAppUiHost : AppUiHost {
         return saved.keys
     }
 
+    @Composable
+    override fun inLocalCollection(song: com.music.bitchord.data.model.Song): Boolean {
+        val map by com.music.bitchord.data.LocalCollection.titles.collectAsStateWithLifecycle()
+        return com.music.bitchord.data.LocalCollection.has(song, map)
+    }
+
     override suspend fun releaseMotion(album: String, artist: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value || album.isBlank() || artist.isBlank()) return null
         return CanvasRepository.canvasForAlbum(album, artist)

@@ -1065,6 +1065,7 @@ private fun BitChordApp(
     // Library tab shows under its folders.
     val localLibraryState by viewModel.localLibrary.collectAsStateWithLifecycle()
     val localLibrarySongs = (localLibraryState as? UiState.Success)?.data.orEmpty()
+    LaunchedEffect(localLibrarySongs) { com.music.bitchord.data.LocalCollection.update(localLibrarySongs) }
     // The device's directories sit with the playlists, each opening as a page of its files.
     // Search's Library categories: the artists and albums whose names match the query.
     val searchTerm = query.trim()
@@ -1971,6 +1972,11 @@ private fun BitChordApp(
     fun openArtistProfile(name: String) {
         fun norm(v: String) = java.text.Normalizer.normalize(v, java.text.Normalizer.Form.NFD)
             .filter { it.isLetterOrDigit() }.lowercase()
+        if (!com.music.bitchord.data.Connectivity.online.value) {
+            // Offline: the artist's page from the device's own files stays.
+            Toast.makeText(context, "No internet — showing the offline page", Toast.LENGTH_SHORT).show()
+            return
+        }
         scope.launch {
             val hits = YtMusicRepository.search(name, SearchFilter.ARTISTS).getOrNull()
                 ?.filterIsInstance<SearchResult.Browse>()
@@ -4488,6 +4494,33 @@ private fun BitChordApp(
                                             Icons.Rounded.MoreHoriz,
                                             contentDescription = stringResource(R.string.more),
                                             tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                            }
+                            // An artist from the device's own files opens as the
+                            // offline page; the full online profile is one tap away
+                            // in its overflow.
+                            if (detail != null && LocalGroups.isArtist(detail.browseId)) {
+                                var artistMenuOpen by remember { mutableStateOf(false) }
+                                Box {
+                                    IconButton(onClick = { artistMenuOpen = true }) {
+                                        Icon(
+                                            Icons.Rounded.MoreHoriz,
+                                            contentDescription = stringResource(R.string.more),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = artistMenuOpen,
+                                        onDismissRequest = { artistMenuOpen = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Show full profile") },
+                                            onClick = {
+                                                artistMenuOpen = false
+                                                openArtistProfile(detail.title)
+                                            },
                                         )
                                     }
                                 }
