@@ -74,7 +74,6 @@ import com.music.bitchord.R
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_google_g
 import com.music.bitchord.sharedui.resources.app_icon
-import com.music.bitchord.sharedui.resources.app_icon_tile
 import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.sharedui.resources.ic_logo
 import org.jetbrains.compose.resources.painterResource
