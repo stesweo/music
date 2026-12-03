@@ -153,6 +153,8 @@ fun BrowseActionsMenu(
     startRenaming: Boolean = false,
     /** Set on an artist's menu: opens the page of songs like theirs. */
     onMoreLike: (() -> Unit)? = null,
+    /** Set on a device artist's menu: opens their full online profile (all songs, albums and more). */
+    onFullProfile: (() -> Unit)? = null,
     /** Lets the user pick their own picture for an artist or playlist, and put the automatic one back. */
     onChangeCover: (() -> Unit)? = null,
     onResetCover: (() -> Unit)? = null,
@@ -197,6 +199,9 @@ fun BrowseActionsMenu(
                         onClick = it,
                     )
                 }
+            }
+            onFullProfile?.let {
+                ActionRow(SfIcons.Person, "Show full profile", onClick = it)
             }
             onMoreLike?.let {
                 ActionRow(SfIcons.Radio, "More like ${target.title}", onClick = it)

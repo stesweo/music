@@ -5642,6 +5642,14 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                onFullProfile = if (LocalGroups.isArtist(target.browseId)) {
+                    {
+                        browseActions = null
+                        openByName(null, target.title, null, BrowseType.ARTIST)
+                    }
+                } else {
+                    null
+                },
                 onChangeCover = coverKey?.let { key ->
                     {
                         browseActions = null
