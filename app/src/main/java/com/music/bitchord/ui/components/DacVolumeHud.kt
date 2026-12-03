@@ -126,7 +126,15 @@ fun handleDacVolumeKey(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val direction = if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1
             val before = FineVolume.percent.value
-            FineVolume.step(direction)
+            // Holding the button speeds up: 1% a press, then 2, 3 and 5 per repeat.
+            val held = event.repeatCount
+            val stride = when {
+                held < 6 -> 1
+                held < 16 -> 2
+                held < 30 -> 3
+                else -> 5
+            }
+            FineVolume.step(direction * stride)
             VolumeHud.pulse(direction, atLimit = FineVolume.percent.value == before)
             // A window of its own (the full player) can't show the panel behind it.
             if (VolumeHud.suppressed && !FineVolume.panelInPlayer.value) FineVolume.announce()

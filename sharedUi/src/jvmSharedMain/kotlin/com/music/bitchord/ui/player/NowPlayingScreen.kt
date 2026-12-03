@@ -2262,7 +2262,7 @@ fun NowPlayingScreen(
         // And off everywhere with "Disable blend effects".
         chrome = !disableBlendEffects && !videoFullscreen,
         softened = !spotifyCanvasPresentation &&
-            (playerTheme == PlayerTheme.DEFAULT || playerTheme == PlayerTheme.LEGACY),
+            (playerTheme == PlayerTheme.DEFAULT || playerTheme == PlayerTheme.BLACK),
         frost = frost,
         live = spotifyCanvasPresentation,
         // Not the host's ⋯ menu: that takes its own still, of everything.
@@ -2729,7 +2729,7 @@ fun NowPlayingScreen(
                 // blurred cover fading in over it for the lyrics and queue, which
                 // have no sleeve for a mesh to carry on from.
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
-                    playerTheme == PlayerTheme.LEGACY
+                    playerTheme == PlayerTheme.BLACK
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
@@ -2758,16 +2758,12 @@ fun NowPlayingScreen(
                         // are not anchored to anything on screen — they fill the player and
                         // the artwork simply sits on top of them. Keyed on the track, so
                         // they drift when the player opens and on every skip, then rest.
-                        LegacyMeshBackdrop(
-                            ambient = ambient,
-                            entry = coverEntry,
-                            imageUrl = remoteArt,
-                            canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
-                            canvasKey = ambientCanvasKey,
-                            trackKey = song.videoId,
-                            modifier = Modifier
+                        Box(
+                            Modifier
+                                .fillMaxSize()
                                 .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
-                                .graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
+                                .graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha }
+                                .background(Color.Black),
                         )
                     }
                     if (artworkMeshBackdrop) {

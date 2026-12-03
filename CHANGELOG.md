@@ -1,3 +1,9 @@
+
+## Unreleased (cont.)
+- Removed liquid glass, animated cover art and the Listen Together setting.
+- "Legacy" player theme replaced by "Black" (pure black player, saves energy on OLED).
+- Direct volume control accelerates the longer a volume button is held.
+- Artists and playlists on this device can be given your own cover (three-dot menu: Change cover / Reset cover).
 # Changelog (latest)
 
 - Automix removed: toggle, art transition, mini-player transition, model download and performance settings are gone from Settings; Automix and its transitions stay off; the Automix model files are deleted. Crossfade slider is always shown.

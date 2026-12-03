@@ -1582,6 +1582,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Pictures saved by an earlier run show from the first frame.
         com.music.bitchord.data.LocalArtistPhotos.init(getApplication())
+        com.music.bitchord.data.CoverOverrides.init(getApplication())
         Connectivity.start(getApplication())
         startSearchPipeline()
         startSuggestPipeline()

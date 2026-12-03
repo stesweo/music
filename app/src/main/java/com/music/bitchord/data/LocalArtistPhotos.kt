@@ -60,6 +60,11 @@ object LocalArtistPhotos {
             .build()
     }
 
+    /** Tells lists showing artists or playlists that a picture changed. */
+    fun notifyChanged() {
+        _version.value++
+    }
+
     private fun folder(context: Context): File =
         File(context.applicationContext.filesDir, FOLDER).apply { mkdirs() }.also { dir = it }
 

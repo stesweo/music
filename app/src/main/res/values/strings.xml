@@ -408,6 +408,8 @@
     <string name="player_theme">Player theme</string>
     <string name="player_theme_default">Default</string>
     <string name="player_theme_legacy">Legacy</string>
+    <string name="player_theme_black">Black</string>
+    <string name="player_theme_black_subtitle">A pure black player that saves energy on OLED screens</string>
     <string name="player_theme_simple">Simple</string>
     <string name="player_theme_default_subtitle">The cover\'s own colours carry on below it</string>
     <string name="player_theme_simple_subtitle">A soft blur of the cover behind the whole player</string>

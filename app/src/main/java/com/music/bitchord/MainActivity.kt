@@ -1091,7 +1091,8 @@ private fun BitChordApp(
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+            thumbnailUrl = com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(playlist.browseId))
+                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -1108,7 +1109,8 @@ private fun BitChordApp(
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+            thumbnailUrl = com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(playlist.browseId))
+                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -2277,6 +2279,17 @@ private fun BitChordApp(
      * permission arrives as forty loose tracks.
      */
     var downloadPendingFrom by remember { mutableStateOf<DownloadTarget?>(null) }
+    var coverPickKey by remember { mutableStateOf<String?>(null) }
+    val coverPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { picked ->
+        val key = coverPickKey
+        coverPickKey = null
+        if (key != null && picked != null) {
+            val ok = com.music.bitchord.data.CoverOverrides.set(context, key, picked)
+            if (!ok) Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
+        }
+    }
     val notifyPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* Refusing costs the progress notification, not the download. */ }
@@ -5607,6 +5620,17 @@ private fun BitChordApp(
             // A playlist imported onto this device (signed out, or YouTube
             // refused it) is the user's to rename and delete as well.
             val importEditable = localPlaylists.firstOrNull { it.browseId == target.browseId }
+            // Artists on this device and the user's own device/imported playlists
+            // can be given a picture of their choosing.
+            val coverKey = when {
+                LocalGroups.isArtist(target.browseId) ->
+                    com.music.bitchord.data.CoverOverrides.artistKey(target.title)
+                target.type == BrowseType.ARTIST ->
+                    com.music.bitchord.data.CoverOverrides.artistKey(target.title)
+                offlineEditable != null || importEditable != null || OfflinePlaylists.get(target.browseId)?.isLiked == true ->
+                    target.browseId?.let { com.music.bitchord.data.CoverOverrides.playlistKey(it) }
+                else -> null
+            }
             BrowseActionsMenu(
                 // The live answer, not the one the target was built with.
                 target = target.copy(
@@ -5632,6 +5656,19 @@ private fun BitChordApp(
                     }
                 } else {
                     null
+                },
+                onChangeCover = coverKey?.let { key ->
+                    {
+                        browseActions = null
+                        coverPickKey = key
+                        coverPicker.launch("image/*")
+                    }
+                },
+                onResetCover = coverKey?.takeIf { com.music.bitchord.data.CoverOverrides.uriFor(it) != null }?.let { key ->
+                    {
+                        browseActions = null
+                        com.music.bitchord.data.CoverOverrides.clear(context, key)
+                    }
                 },
                 onPlayNext = act(playSongsNext),
                 onAddToQueue = act(addSongsToQueue),

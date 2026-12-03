@@ -32,8 +32,8 @@ enum class PlayerTheme {
     /** The artwork's own colours hung off its bottom edge, as a mesh. */
     DEFAULT,
 
-    /** v1.5's four quantised blobs, drifting behind the whole screen. */
-    LEGACY,
+    /** Pure black behind everything: easy on the battery on an OLED screen. */
+    BLACK,
 
     /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,

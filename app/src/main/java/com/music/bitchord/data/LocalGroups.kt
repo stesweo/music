@@ -289,7 +289,7 @@ object LocalGroups {
         browseId = artistPageId(folderId, name),
         title = name,
         subtitle = "",
-        thumbnailUrl = LocalArtistPhotos.photoUri(name),
+        thumbnailUrl = CoverOverrides.uriFor(CoverOverrides.artistKey(name)) ?: LocalArtistPhotos.photoUri(name),
         type = BrowseType.OTHER,
         songs = songs.sortedByTitle(),
     )

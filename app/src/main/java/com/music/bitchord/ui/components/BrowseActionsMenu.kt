@@ -153,6 +153,9 @@ fun BrowseActionsMenu(
     startRenaming: Boolean = false,
     /** Set on an artist's menu: opens the page of songs like theirs. */
     onMoreLike: (() -> Unit)? = null,
+    /** Lets the user pick their own picture for an artist or playlist, and put the automatic one back. */
+    onChangeCover: (() -> Unit)? = null,
+    onResetCover: (() -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf(startRenaming) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -275,6 +278,8 @@ fun BrowseActionsMenu(
                     }
                 }
             }
+            onChangeCover?.let { ActionRow(SfIcons.Pencil, "Change cover", onClick = it) }
+            onResetCover?.let { ActionRow(SfIcons.Trash, "Reset cover", onClick = it) }
             onReorder?.let {
                 ActionRow(SfIcons.Reorder, stringResource(R.string.reorder_songs), onClick = it)
             }
