@@ -146,7 +146,7 @@ fun ReplayCreditCard(
                 )
                 Spacer(Modifier.width(10.dp))
                 androidx.compose.foundation.Image(
-                    painter = painterResource(Res.drawable.app_icon_silver),
+                    painter = painterResource(Res.drawable.app_icon_tile),
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
                 )

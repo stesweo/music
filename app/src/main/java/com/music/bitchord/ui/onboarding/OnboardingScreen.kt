@@ -223,9 +223,7 @@ private fun ColumnScope.NamePage(
         Column {
             Spacer(Modifier.height(56.dp))
             Image(
-                painter = painterResource(
-                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Res.drawable.app_icon_silver else Res.drawable.app_icon,
-                ),
+                painter = painterResource(Res.drawable.app_icon_tile),
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
             )
