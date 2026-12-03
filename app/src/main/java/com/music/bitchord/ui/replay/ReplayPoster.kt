@@ -701,12 +701,13 @@ private fun drawRuns(
  */
 internal fun drawLogo(canvas: Canvas, context: Context, right: Float, baseline: Float) {
     val logo = runCatching {
-        ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null)
+        ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo_note, null)
     }.getOrNull() ?: return
-    val left = right - LOGO_W
-    val top = baseline - LOGO_H
-    logo.setTint(0xE6FFFFFF.toInt())
-    logo.setBounds(left.toInt(), top.toInt(), (left + LOGO_W).toInt(), (top + LOGO_H).toInt())
+    // The note is square: centred in the room the wide wordmark used to take.
+    val side = LOGO_H * 1.15f
+    val left = right - LOGO_W + (LOGO_W - side) / 2f
+    val top = baseline - LOGO_H - (side - LOGO_H) / 2f
+    logo.setBounds(left.toInt(), top.toInt(), (left + side).toInt(), (top + side).toInt())
     logo.draw(canvas)
 }
 

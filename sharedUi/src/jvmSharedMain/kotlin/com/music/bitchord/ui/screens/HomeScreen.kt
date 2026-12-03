@@ -506,8 +506,7 @@ private fun HomeTitle(
                 contentDescription = null,
                 modifier = Modifier
                     .height(logoHeight * 1.5f)
-                    .aspectRatio(1f)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 22)),
+                    .aspectRatio(1f),
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))

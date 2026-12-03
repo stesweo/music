@@ -413,11 +413,10 @@ private fun StoryChrome(
                 modifier = Modifier.weight(1f),
             )
             // The mark and the word together, the way the card carries it.
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
+            androidx.compose.foundation.Image(
+                painter = painterResource(R.drawable.ic_logo_note),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
+                modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(

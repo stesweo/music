@@ -223,7 +223,7 @@ private fun ColumnScope.NamePage(
             Image(
                 painter = painterResource(Res.drawable.app_icon),
                 contentDescription = null,
-                modifier = Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 22)),
+                modifier = Modifier.size(56.dp),
             )
         }
     }
