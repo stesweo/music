@@ -146,7 +146,29 @@ fun handleDacVolumeKey(event: KeyEvent): Boolean {
     }
     if (event.action == KeyEvent.ACTION_DOWN) {
         val direction = if (code == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1
-        VolumeHud.pulse(direction, atLimit = !DacVolume.step(direction))
+        if (FineVolume.enabled.value) {
+            // Direct volume on a DAC with its own volume control (bit-perfect
+            // output included): the DAC's hardware level moves in single
+            // percents of its travel, speeding up while the key is held, and
+            // the samples are never touched. Never above the allowed ceiling.
+            val held = event.repeatCount
+            val stride = when {
+                held < 6 -> 1
+                held < 16 -> 2
+                held < 30 -> 3
+                else -> 5
+            }
+            val current = DacVolume.level.value ?: 0f
+            val before = Math.round(current * 100)
+            val ceiling = FineVolume.ceiling.value
+            val next = (before + direction * stride).coerceIn(0, maxOf(ceiling, before.coerceAtMost(100)))
+            // Already above the ceiling (set from elsewhere): the keys may lower it, not raise it.
+            val target = if (direction > 0 && before >= ceiling) before else next
+            if (target != before) DacVolume.set(target / 100f)
+            VolumeHud.pulse(direction, atLimit = target == before)
+        } else {
+            VolumeHud.pulse(direction, atLimit = !DacVolume.step(direction))
+        }
     }
     return true
 }
