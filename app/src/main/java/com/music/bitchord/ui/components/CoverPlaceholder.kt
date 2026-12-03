@@ -3,7 +3,12 @@ package com.music.bitchord.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +37,27 @@ fun CoverPlaceholder(
     /** The glyph's share of the tile. */
     iconFraction: Float = 0.36f,
 ) {
+    // A plain "this is music" tile wears the launcher icon: the silver note on
+    // the same dark gradient. Folders, artists and the heart keep their own glyphs.
+    if (icon == Icons.Rounded.MusicNote || icon == BitChordIcons.MusicNote ||
+        icon == Icons.Rounded.Album || icon == Icons.AutoMirrored.Rounded.QueueMusic
+    ) {
+        Box(
+            modifier = modifier.background(
+                Brush.linearGradient(listOf(Color(0xFF0E1719), Color(0xFF050608))),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.foundation.Image(
+                painter = org.jetbrains.compose.resources.painterResource(
+                    com.music.bitchord.sharedui.resources.Res.drawable.app_icon_silver,
+                ),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(0.62f),
+            )
+        }
+        return
+    }
     Box(
         modifier = modifier.background(
             Brush.linearGradient(listOf(lerp(base, tint, 0.16f), base)),

@@ -332,11 +332,11 @@ internal fun LandscapeArtwork(
             contentAlignment = Alignment.Center,
         ) {
             if (!artLoaded && !canvasRendered) {
-                Icon(
-                    imageVector = BitChordIcons.MusicNote,
+                androidx.compose.foundation.Image(
+                    painter = org.jetbrains.compose.resources.painterResource(Res.drawable.app_icon_silver),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxSize(0.36f),
+                    alpha = 0.7f,
+                    modifier = Modifier.fillMaxSize(0.6f),
                 )
             }
             AutoMixPlayerCover(
