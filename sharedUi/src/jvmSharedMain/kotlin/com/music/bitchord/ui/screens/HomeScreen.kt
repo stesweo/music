@@ -501,13 +501,13 @@ private fun HomeTitle(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
+            androidx.compose.foundation.Image(
+                painter = painterResource(Res.drawable.app_icon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
-                    .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
+                    .height(logoHeight * 1.5f)
+                    .aspectRatio(1f)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(percent = 22)),
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))

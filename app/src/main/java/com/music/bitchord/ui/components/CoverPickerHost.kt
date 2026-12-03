@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,7 +39,16 @@ fun CoverPickerHost() {
             Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
         }
     }
-    req?.let { r ->
+    // A playlist's cover comes from this device's pictures only: straight to the gallery.
+    LaunchedEffect(req) {
+        val r = req
+        if (r != null && !r.artist) {
+            CoverPicker.request.value = null
+            CoverPicker.galleryKey = r.key
+            gallery.launch("image/*")
+        }
+    }
+    req?.takeIf { it.artist }?.let { r ->
         CoverSearchDialog(
             initialQuery = r.title,
             artist = r.artist,

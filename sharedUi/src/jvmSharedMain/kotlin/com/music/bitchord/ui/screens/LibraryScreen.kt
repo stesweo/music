@@ -169,11 +169,12 @@ fun LibraryScreen(
                     )
                 }
             }
+            // Listening stats lead the page, above the sections as well.
+            item(key = "replay") { replay() }
             if (sections != null) {
                 item(key = "sections") { LibrarySectionList(sections) }
                 return@LazyColumn
             }
-            item(key = "replay") { replay() }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
