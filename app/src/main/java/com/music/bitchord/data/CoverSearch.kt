@@ -26,39 +26,13 @@ object CoverSearch {
             .use { if (it.isSuccessful) it.body?.string() else null }
     }.getOrNull()
 
-    /** Picture URLs for [query]; artists first draw on Deezer's artist photos. Never throws. */
+    /** Picture URLs for [query] from Spotify: artist photos for an artist, album covers otherwise. Never throws. */
     suspend fun search(query: String, artist: Boolean): List<String> = withContext(Dispatchers.IO) {
-        val q = URLEncoder.encode(query.trim(), "UTF-8")
-        if (q.isEmpty()) return@withContext emptyList()
-        val out = LinkedHashSet<String>()
-        fun deezer(kind: String, vararg fields: String) {
-            val body = get("https://api.deezer.com/search/$kind?q=$q&limit=15") ?: return
-            runCatching {
-                json.parseToJsonElement(body).jsonObject["data"]?.jsonArray.orEmpty().forEach { row ->
-                    val o = row.jsonObject
-                    val url = fields.firstNotNullOfOrNull { o[it]?.jsonPrimitive?.contentOrNull?.takeIf { u -> u.isNotBlank() } }
-                    if (url != null && "/artist//" !in url) out += url
-                }
-            }
-        }
-        fun itunes() {
-            val body = get("https://itunes.apple.com/search?media=music&entity=album&limit=20&term=$q") ?: return
-            runCatching {
-                json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().forEach { row ->
-                    row.jsonObject["artworkUrl100"]?.jsonPrimitive?.contentOrNull
-                        ?.let { out += it.replace("100x100bb", "600x600bb") }
-                }
-            }
-        }
-        if (artist) {
-            deezer("artist", "picture_xl", "picture_big")
-            itunes()
-        } else {
-            deezer("album", "cover_xl", "cover_big")
-            deezer("playlist", "picture_xl", "picture_big")
-            itunes()
-        }
-        out.toList()
+        if (query.isBlank()) return@withContext emptyList()
+        runCatching {
+            if (artist) SpotifyImages.artists(query.trim()).map { it.second }.distinct()
+            else SpotifyImages.covers(query.trim())
+        }.getOrDefault(emptyList())
     }
 
     /** Downloads [url] and saves it as the cover for [key]. */

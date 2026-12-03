@@ -130,23 +130,12 @@ object LocalArtistPhotos {
     }
 
     /** true = saved, false = no picture to be had, throws on a network error. */
-    private fun download(name: String, target: File): Boolean {
-        val search = "https://api.deezer.com/search/artist?limit=5&q=${URLEncoder.encode(name, "UTF-8")}"
-        val body = client.newCall(Request.Builder().url(search).build()).execute()
-            .use { if (it.isSuccessful) it.body?.string() else throw java.io.IOException("HTTP ${it.code}") }
-            ?: return false
+    private suspend fun download(name: String, target: File): Boolean {
         val wanted = name.matchKey()
-        val root = json.parseToJsonElement(body).jsonObject
-        // Deezer answers a rate limit with HTTP 200 and an "error" object: not "no such artist".
-        if (root["error"] != null) throw java.io.IOException("Deezer: ${root["error"]}")
-        val url = root["data"]?.jsonArray.orEmpty()
-            .map { it.jsonObject }
-            .firstOrNull { it["name"]?.jsonPrimitive?.content.orEmpty().matchKey() == wanted }
-            ?.let { it["picture_xl"] ?: it["picture_big"] ?: it["picture_medium"] }
-            ?.jsonPrimitive?.content
-            // Deezer's stand-in silhouette has an empty id in its path.
-            ?.takeIf { it.isNotBlank() && "/artist//" !in it }
-            ?: return false
+        val hits = SpotifyImages.artists(name)
+        // Spotify answers a lookup it couldn't make (token, network) with no hits at all.
+        if (hits.isEmpty()) throw java.io.IOException("Spotify: no answer for $name")
+        val url = hits.firstOrNull { it.first.matchKey() == wanted }?.second ?: return false
         val tmp = File(target.parentFile, target.name + ".tmp")
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw java.io.IOException("HTTP ${response.code}")

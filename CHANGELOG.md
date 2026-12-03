@@ -3,6 +3,8 @@
 - Removed liquid glass, animated cover art and the Listen Together setting.
 - "Legacy" player theme replaced by "Black" (pure black player, saves energy on OLED).
 - Direct volume control accelerates the longer a volume button is held.
+- Artist pictures (and the cover search) now come from Spotify (anonymous web-player lookup, ported from FoamPlayer) instead of Deezer/iTunes.
+- New app icon (adaptive + legacy + themed).
 - Artists and playlists on this device can be given your own cover (three-dot menu: Change cover / Reset cover), now for every playlist too, with in-app cover search (iTunes/Deezer) or a gallery pick.
 # Changelog (latest)
 
