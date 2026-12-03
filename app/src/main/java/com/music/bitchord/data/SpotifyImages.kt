@@ -194,14 +194,24 @@ object SpotifyImages {
      * The album cover of the track that matches [artist] and [title] on Spotify, as the widest
      * picture there is — or null when no result is that track.
      */
+    /** What the last [trackCover] saw, for a message when it finds nothing. */
+    @Volatile var lastDiag: String = ""
+
     suspend fun trackCover(artist: String, title: String): String? {
-        val items = (search("$artist $title".trim())?.get("tracksV2") as? JsonObject)?.get("items") as? JsonArray
-            ?: return null
+        val result = search("$artist $title".trim())
+        if (result == null) { lastDiag = "no search answer"; return null }
+        val items = (result["tracksV2"] as? JsonObject)?.get("items") as? JsonArray
+        if (items == null) { lastDiag = "no tracks section: " + result.keys.take(6).joinToString(); return null }
         fun key(v: String) = v.lowercase().substringBefore('(').substringBefore(" - ").filter { it.isLetterOrDigit() }
         val wantedTitle = key(title)
         val wantedArtist = key(artist.split(';', ',', '&').firstOrNull().orEmpty())
-        for (entry in items) {
-            val data = ((entry as? JsonObject)?.get("item") as? JsonObject)?.get("data") as? JsonObject ?: continue
+        fun cover(data: JsonObject) = ((data["albumOfTrack"] as? JsonObject)?.get("coverArt") as? JsonObject)
+            ?.get("sources")?.let { it as? JsonArray }?.widest()
+        val dataOf = items.mapNotNull { ((it as? JsonObject)?.get("item") as? JsonObject)?.get("data") as? JsonObject }
+        lastDiag = items.size.toString() + " tracks, " + dataOf.size + " readable, first: " + dataOf.firstOrNull()?.get("name")?.jsonPrimitive_content()
+        // If Spotify's answer doesn't name its tracks at all, the top hit is the best there is.
+        if (dataOf.isNotEmpty() && dataOf.all { it["name"] == null }) return dataOf.firstNotNullOfOrNull(::cover)
+        for (data in dataOf) {
             val name = key(data["name"]?.jsonPrimitive_content().orEmpty())
             val by = ((data["artists"] as? JsonObject)?.get("items") as? JsonArray).orEmpty()
                 .mapNotNull { ((it as? JsonObject)?.get("profile") as? JsonObject)?.get("name")?.jsonPrimitive_content() }

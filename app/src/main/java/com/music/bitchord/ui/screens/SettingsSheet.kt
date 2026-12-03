@@ -784,7 +784,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.Download,
                     title = "Liked songs backup",
-                    subtitle = "Saved in Documents/BitChord; tap to also pick a folder.",
+                    subtitle = "Saved in Music/BitChord; tap to also pick a folder.",
                     value = if (folder.isEmpty()) "On" else "On + folder",
                     onClick = { picker.launch(null) },
                 )

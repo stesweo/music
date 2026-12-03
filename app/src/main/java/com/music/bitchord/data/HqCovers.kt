@@ -58,7 +58,11 @@ object HqCovers {
     }
 
     /** Looks for a sharper cover for [song] right now, ignoring earlier checks; says what happened. */
-    suspend fun refreshNow(context: Context, song: Song): String {
+    suspend fun refreshNow(context: Context, song: Song): String = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        refreshNowIo(context, song)
+    }
+
+    private suspend fun refreshNowIo(context: Context, song: Song): String {
         val id = idOf(song.localUri) ?: return "This song isn't a file on the device."
         val uri = song.localUri ?: return "This song isn't a file on the device."
         if (dir == null) init(context)
@@ -66,7 +70,7 @@ object HqCovers {
             if (!SpotifyImages.reachable()) return "Couldn't reach Spotify. Check the connection and try again."
             val side = embeddedSide(context, uri)
             val url = SpotifyImages.trackCover(song.artist, song.title)
-                ?: return "Spotify has no track matching \"${song.title}\" by ${song.artist}."
+                ?: return "No Spotify match for \"${song.title}\" by ${song.artist} (${SpotifyImages.lastDiag})."
             val target = File(dir ?: return "Storage isn't ready.", "$id.jpg")
             val tmp = File(target.parentFile, "$id.tmp")
             Http.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
@@ -87,7 +91,7 @@ object HqCovers {
             OfflinePlaylists.refreshCovers()
             LocalArtistPhotos.notifyChanged()
             "Saved a sharper cover (${got}px, was ${side}px). It shows in your playlists and Liked songs."
-        }.getOrElse { "Something went wrong: ${it.message}" }
+        }.getOrElse { "Something went wrong: ${it.message ?: it::class.java.simpleName}" }
     }
 
     private suspend fun upgrade(context: Context, songs: List<Song>) {
@@ -95,6 +99,9 @@ object HqCovers {
         val checked = prefs.getStringSet(KEY_CHECKED, emptySet()).orEmpty().toMutableSet()
         var saved = false
         for (song in songs) {
+            // Background fetching waits while the phone is saving power.
+            val power = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            if (power?.isPowerSaveMode == true) break
             val id = idOf(song.localUri) ?: continue
             if (id in checked || id in ids) continue
             val ok = runCatching { fetchIfBlurry(context, song, id) }.getOrNull() ?: continue // null: try again later
