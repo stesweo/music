@@ -9,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import java.io.File
@@ -42,7 +41,7 @@ object HqCovers {
         ids = folder.list().orEmpty().filter { it.endsWith(".jpg") }.map { it.removeSuffix(".jpg") }.toSet()
         val app = context.applicationContext
         io.launch {
-            OfflinePlaylists.playlists.conflate().collect { lists ->
+            OfflinePlaylists.playlists.collect { lists ->
                 val songs = lists.flatMap { it.songs }.filter { it.localUri != null }.distinctBy { it.localUri }
                 upgrade(app, songs)
             }
