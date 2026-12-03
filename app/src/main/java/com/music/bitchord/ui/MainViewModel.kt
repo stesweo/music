@@ -2929,13 +2929,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun String.normalizedName(): String =
+        java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD).filter { it.isLetterOrDigit() }.lowercase()
+
     fun openDetail(
         browseId: String,
         title: String,
         subtitle: String = "",
         thumbnailUrl: String? = null,
         type: BrowseType = BrowseType.OTHER,
+        offlineOnly: Boolean = false,
     ) {
+        // An artist from the device's own files opens as their online profile
+        // when there is internet and YouTube Music has an artist of exactly
+        // that name; otherwise (offline, or no exact match) the offline page.
+        if (!offlineOnly && com.music.bitchord.data.LocalGroups.isArtist(browseId) &&
+            com.music.bitchord.data.Connectivity.online.value
+        ) {
+            viewModelScope.launch {
+                val wanted = title.normalizedName()
+                val hit = runCatching {
+                    YtMusicRepository.search(title, SearchFilter.ARTISTS).getOrNull()
+                        ?.filterIsInstance<SearchResult.Browse>()
+                        ?.map { it.item }
+                        ?.firstOrNull { it.type == BrowseType.ARTIST && it.title.normalizedName() == wanted }
+                }.getOrNull()
+                if (hit != null) {
+                    openDetail(hit.browseId, hit.title, hit.subtitle, hit.thumbnailUrl, BrowseType.ARTIST)
+                } else {
+                    openDetail(browseId, title, subtitle, thumbnailUrl, type, offlineOnly = true)
+                }
+            }
+            return
+        }
         // A fast double tap used to push two identical loading pages and launch
         // two identical browse requests. Besides wasting the connection, both
         // completions then raced to update every matching browse id in the

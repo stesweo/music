@@ -1964,34 +1964,6 @@ private fun BitChordApp(
      * [YtMusicRepository.resolveAudio]). A search that finds nothing says so,
      * which is at least an answer.
      */
-    /**
-     * Opens the online profile of a device artist only when a result carries
-     * exactly their name (ignoring case, accents and punctuation); a near miss
-     * is reported as not found rather than opened as someone else.
-     */
-    fun openArtistProfile(name: String) {
-        fun norm(v: String) = java.text.Normalizer.normalize(v, java.text.Normalizer.Form.NFD)
-            .filter { it.isLetterOrDigit() }.lowercase()
-        if (!com.music.bitchord.data.Connectivity.online.value) {
-            // Offline: the artist's page from the device's own files stays.
-            Toast.makeText(context, "No internet — showing the offline page", Toast.LENGTH_SHORT).show()
-            return
-        }
-        scope.launch {
-            val hits = YtMusicRepository.search(name, SearchFilter.ARTISTS).getOrNull()
-                ?.filterIsInstance<SearchResult.Browse>()
-                ?.map { it.item }
-                ?.filter { it.type == BrowseType.ARTIST && norm(it.title) == norm(name) }
-                .orEmpty()
-            val hit = hits.firstOrNull()
-            if (hit == null) {
-                Toast.makeText(context, context.getString(R.string.couldnt_find, name), Toast.LENGTH_SHORT).show()
-            } else {
-                viewModel.openDetail(hit.browseId, hit.title, hit.subtitle, hit.thumbnailUrl, BrowseType.ARTIST)
-            }
-        }
-    }
-
     fun openByName(
         browseId: String?,
         name: String,
@@ -4498,33 +4470,6 @@ private fun BitChordApp(
                                     }
                                 }
                             }
-                            // An artist from the device's own files opens as the
-                            // offline page; the full online profile is one tap away
-                            // in its overflow.
-                            if (detail != null && LocalGroups.isArtist(detail.browseId)) {
-                                var artistMenuOpen by remember { mutableStateOf(false) }
-                                Box {
-                                    IconButton(onClick = { artistMenuOpen = true }) {
-                                        Icon(
-                                            Icons.Rounded.MoreHoriz,
-                                            contentDescription = stringResource(R.string.more),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = artistMenuOpen,
-                                        onDismissRequest = { artistMenuOpen = false },
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Show full profile") },
-                                            onClick = {
-                                                artistMenuOpen = false
-                                                openArtistProfile(detail.title)
-                                            },
-                                        )
-                                    }
-                                }
-                            }
                             // Left of the account photo, on an artist page: iOS's
                             // share glyph, sending the artist's channel link — the
                             // one YouTube Music itself shares for an artist.
@@ -5694,14 +5639,6 @@ private fun BitChordApp(
                         }
                         viewModel.loadMoreLike(target.title, own)
                         navigator.push(AppRoute.MoreLike(target.title))
-                    }
-                } else {
-                    null
-                },
-                onFullProfile = if (LocalGroups.isArtist(target.browseId)) {
-                    {
-                        browseActions = null
-                        openArtistProfile(target.title)
                     }
                 } else {
                     null
