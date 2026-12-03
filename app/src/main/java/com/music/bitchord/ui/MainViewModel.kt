@@ -3232,6 +3232,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // never shown first. Offline or no exact match: the offline page.
         if (LocalGroups.isArtist(group.browseId) && com.music.bitchord.data.Connectivity.online.value) {
             viewModelScope.launch {
+                // Some names are shared by several artists: those open a chosen channel.
+                val linked = com.music.bitchord.data.ArtistLinks.handleFor(group.title)
+                    ?.let { com.music.bitchord.data.ArtistLinks.channelId(it) }
+                if (linked != null) {
+                    openDetail(linked, group.title, "", group.thumbnailUrl, BrowseType.ARTIST, offlineOnly = true)
+                    return@launch
+                }
                 val hit = onlineArtistCache[group.title.normalizedName()] ?: runCatching {
                     YtMusicRepository.search(group.title, SearchFilter.ARTISTS).getOrNull()
                         ?.filterIsInstance<SearchResult.Browse>()

@@ -996,6 +996,7 @@ object AppSettings {
             context,
             likedTitle = context.getString(com.music.bitchord.R.string.auto_liked),
         )
+        com.music.bitchord.data.ArtistLinks.init(context)
         com.music.bitchord.data.HqCovers.init(context)
         com.music.bitchord.data.OfflinePlaylists.refreshCovers()
         com.music.bitchord.data.LikedBackup.init(context)

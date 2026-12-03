@@ -391,6 +391,20 @@ fun DetailScreen(
     // Whether the top release card's album is already saved isn't on the shelf
     // item; it is read off the album once, as soon as the card is known.
     val topReleaseId = if (isArtist) page.sections.topRelease()?.browseId else null
+    // Artist pages show releases only: the YouTube playlists ("Featured on" and the like) are left out.
+    val shownSections = remember(page.sections, isArtist) {
+        if (!isArtist) {
+            page.sections
+        } else {
+            page.sections.mapNotNull { shelf ->
+                val kept = shelf.items.filterNot { item ->
+                    val id = item.browseId.orEmpty()
+                    item.videoId == null && (id.startsWith("VL") || id.startsWith("PL") || id.startsWith("RD") || id.startsWith("OLP"))
+                }
+                if (kept.isEmpty()) null else shelf.copy(items = kept)
+            }
+        }
+    }
     LaunchedEffect(topReleaseId) { topReleaseId?.let { onLoadReleaseLibrary?.invoke(it) } }
     // Apple Music's hero photo and title logo for this artist, found by name and
     // confirmed by a shared title in both catalogues — so it waits for the
@@ -849,7 +863,7 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            items(shownSections) { shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
