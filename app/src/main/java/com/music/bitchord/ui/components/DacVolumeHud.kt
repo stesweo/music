@@ -223,13 +223,17 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
     val dacLevel by DacVolume.level.collectAsStateWithLifecycle()
     val dvcPercent by FineVolume.percent.collectAsStateWithLifecycle()
     val dvcOn by FineVolume.enabled.collectAsStateWithLifecycle()
-    // Direct volume control gets a panel of its own; a USB DAC keeps the slim capsule.
-    val panel = dacLevel == null
+    // Direct volume control gets a panel of its own, on a DAC too; a DAC without it keeps the slim capsule.
+    val panel = dvcOn && (dacLevel != null || FineVolume.active)
     val inPlayerAllowed by FineVolume.panelInPlayer.collectAsStateWithLifecycle()
     val dvcLevel = if (dvcOn && FineVolume.active) dvcPercent / 100f else null
     // The activity's copy and the full player's copy never both show: the player is a window of its own.
     val current = (
-        if (inPlayer) dvcLevel.takeIf { inPlayerAllowed && dacLevel == null } else dacLevel ?: dvcLevel
+        if (inPlayer) {
+            if (panel && inPlayerAllowed) dacLevel ?: dvcLevel else null
+        } else {
+            dacLevel ?: dvcLevel
+        }
     ) ?: return
     val hudHeight = if (panel) PANEL_HEIGHT else HUD_HEIGHT
     val shape = if (panel) RoundedCornerShape(26.dp) else RoundedCornerShape(percent = 50)
