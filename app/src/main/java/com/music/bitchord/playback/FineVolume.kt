@@ -118,6 +118,20 @@ object FineVolume {
             attach()
             mirror()
         }
+        // On a DAC with its own volume the keys move the DAC, so DVC's level
+        // follows it: leaving bit-perfect (or DVC) then carries on at the level
+        // that was playing instead of at a stale one, which used to be silence.
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            com.music.bitchord.playback.audio.bitperfect.DacVolume.level.collect { level ->
+                if (level == null || !_enabled.value) return@collect
+                val percent = (level * 100f).roundToInt().coerceIn(0, 100)
+                if (percent != _percent.value) {
+                    _percent.value = percent
+                    recompute()
+                    prefs?.edit()?.putInt(KEY_PERCENT, percent)?.apply()
+                }
+            }
+        }
         // Entering bit-perfect hands the volume back to the device; leaving it takes it over again.
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             AppSettings.bitPerfectMode.drop(1).distinctUntilChanged().collect {
@@ -131,7 +145,8 @@ object FineVolume {
         if (on == _enabled.value) return
         if (on) {
             // Like the device volume at its lowest: nothing plays until it is raised.
-            _percent.value = 0
+            _percent.value = com.music.bitchord.playback.audio.bitperfect.DacVolume.level.value
+                ?.let { (it * 100f).roundToInt().coerceIn(0, 100) } ?: 0
             _enabled.value = true
             recompute()
             mirror()
