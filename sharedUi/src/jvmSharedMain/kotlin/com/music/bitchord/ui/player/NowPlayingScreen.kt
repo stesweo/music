@@ -3833,12 +3833,12 @@ fun NowPlayingScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (!coverLoaded() && (!canvasRendered || gesturePair != null)) {
-                                    androidx.compose.foundation.Image(
-                                        painter = org.jetbrains.compose.resources.painterResource(Res.drawable.app_icon_silver),
+                                    Icon(
+                                        imageVector = BitChordIcons.MusicNote,
                                         contentDescription = null,
-                                        alpha = 0.7f,
+                                        tint = Color.White.copy(alpha = 0.35f),
                                         modifier = Modifier
-                                            .size(72.dp)
+                                            .size(40.dp)
                                             .graphicsLayer {
                                                 val scale = 1f - 0.5f * p()
                                                 scaleX = scale
