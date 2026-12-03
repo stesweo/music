@@ -1963,6 +1963,29 @@ private fun BitChordApp(
      * [YtMusicRepository.resolveAudio]). A search that finds nothing says so,
      * which is at least an answer.
      */
+    /**
+     * Opens the online profile of a device artist only when a result carries
+     * exactly their name (ignoring case, accents and punctuation); a near miss
+     * is reported as not found rather than opened as someone else.
+     */
+    fun openArtistProfile(name: String) {
+        fun norm(v: String) = java.text.Normalizer.normalize(v, java.text.Normalizer.Form.NFD)
+            .filter { it.isLetterOrDigit() }.lowercase()
+        scope.launch {
+            val hits = YtMusicRepository.search(name, SearchFilter.ARTISTS).getOrNull()
+                ?.filterIsInstance<SearchResult.Browse>()
+                ?.map { it.item }
+                ?.filter { it.type == BrowseType.ARTIST && norm(it.title) == norm(name) }
+                .orEmpty()
+            val hit = hits.firstOrNull()
+            if (hit == null) {
+                Toast.makeText(context, context.getString(R.string.couldnt_find, name), Toast.LENGTH_SHORT).show()
+            } else {
+                viewModel.openDetail(hit.browseId, hit.title, hit.subtitle, hit.thumbnailUrl, BrowseType.ARTIST)
+            }
+        }
+    }
+
     fun openByName(
         browseId: String?,
         name: String,
@@ -5645,7 +5668,7 @@ private fun BitChordApp(
                 onFullProfile = if (LocalGroups.isArtist(target.browseId)) {
                     {
                         browseActions = null
-                        openByName(null, target.title, null, BrowseType.ARTIST)
+                        openArtistProfile(target.title)
                     }
                 } else {
                     null
