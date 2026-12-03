@@ -1030,14 +1030,10 @@ private fun BitChordApp(
     // offers the way back out of a revert rather than the revert again.
     val pinnedToOriginal by OriginalVersion.pinned.collectAsStateWithLifecycle()
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
-    val rawPlaylists by viewModel.playlists.collectAsStateWithLifecycle()
-    val coverVersion by com.music.bitchord.data.LocalArtistPhotos.version.collectAsStateWithLifecycle()
-    val playlists = remember(rawPlaylists, coverVersion) {
-        rawPlaylists.map { p ->
-            com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(p.browseId))
-                ?.let { p.copy(thumbnailUrl = it) } ?: p
-        }
-    }
+    val playlists = com.music.bitchord.data.CoverOverrides.playlistsWithCovers(
+        viewModel.playlists.collectAsStateWithLifecycle().value,
+        com.music.bitchord.data.LocalArtistPhotos.version.collectAsStateWithLifecycle().value,
+    )
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
 
     // The Downloads page is a snapshot of the folder, taken when it was opened.
@@ -1098,7 +1094,7 @@ private fun BitChordApp(
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(playlist.browseId))
+            thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
                 ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
@@ -1107,8 +1103,7 @@ private fun BitChordApp(
         ShelfItem(
             title = group.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, group.songs.size),
-            thumbnailUrl = com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(group.browseId))
-                ?: group.thumbnailUrl,
+            thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(group.browseId) ?: group.thumbnailUrl,
             videoId = null,
             browseId = group.browseId,
         )
@@ -1117,7 +1112,7 @@ private fun BitChordApp(
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = com.music.bitchord.data.CoverOverrides.uriFor(com.music.bitchord.data.CoverOverrides.playlistKey(playlist.browseId))
+            thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
                 ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
@@ -2287,38 +2282,7 @@ private fun BitChordApp(
      * permission arrives as forty loose tracks.
      */
     var downloadPendingFrom by remember { mutableStateOf<DownloadTarget?>(null) }
-    var coverPickKey by remember { mutableStateOf<String?>(null) }
-    var coverSearchFor by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
-    val coverPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { picked ->
-        val key = coverPickKey
-        coverPickKey = null
-        if (key != null && picked != null) {
-            val ok = com.music.bitchord.data.CoverOverrides.set(context, key, picked)
-            if (!ok) Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
-        }
-    }
-    coverSearchFor?.let { (key, title, isArtist) ->
-        val scope = rememberCoroutineScope()
-        com.music.bitchord.ui.components.CoverSearchDialog(
-            initialQuery = title,
-            artist = isArtist,
-            onPick = { url ->
-                coverSearchFor = null
-                scope.launch {
-                    val ok = com.music.bitchord.data.CoverSearch.apply(context, key, url)
-                    if (!ok) Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
-                }
-            },
-            onPickFromGallery = {
-                coverSearchFor = null
-                coverPickKey = key
-                coverPicker.launch("image/*")
-            },
-            onDismiss = { coverSearchFor = null },
-        )
-    }
+    com.music.bitchord.ui.components.CoverPickerHost()
     val notifyPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* Refusing costs the progress notification, not the download. */ }
@@ -5651,13 +5615,7 @@ private fun BitChordApp(
             val importEditable = localPlaylists.firstOrNull { it.browseId == target.browseId }
             // Artists on this device and the user's own device/imported playlists
             // can be given a picture of their choosing.
-            val coverKey = when {
-                LocalGroups.isArtist(target.browseId) || target.type == BrowseType.ARTIST ->
-                    com.music.bitchord.data.CoverOverrides.artistKey(target.title)
-                target.browseId != null && (target.type == BrowseType.PLAYLIST || target.browseId.startsWith("local:")) ->
-                    com.music.bitchord.data.CoverOverrides.playlistKey(target.browseId)
-                else -> null
-            }
+            val coverKey = com.music.bitchord.data.CoverOverrides.keyFor(target.type, target.browseId, target.title)
             BrowseActionsMenu(
                 // The live answer, not the one the target was built with.
                 target = target.copy(
@@ -5687,10 +5645,10 @@ private fun BitChordApp(
                 onChangeCover = coverKey?.let { key ->
                     {
                         browseActions = null
-                        coverSearchFor = Triple(key, target.title, key.startsWith("artist:"))
+                        com.music.bitchord.ui.components.CoverPicker.open(key, target.title)
                     }
                 },
-                onResetCover = coverKey?.takeIf { com.music.bitchord.data.CoverOverrides.uriFor(it) != null }?.let { key ->
+                onResetCover = coverKey?.takeIf { com.music.bitchord.data.CoverOverrides.hasCover(it) }?.let { key ->
                     {
                         browseActions = null
                         com.music.bitchord.data.CoverOverrides.clear(context, key)

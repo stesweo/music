@@ -69,4 +69,25 @@ object CoverOverrides {
         File(folder(context), key.fileKey() + ".jpg").delete()
         LocalArtistPhotos.notifyChanged()
     }
+
+    fun playlistCover(browseId: String): String? = uriFor(playlistKey(browseId))
+
+    /** [list] with each playlist's picture swapped for the one the user chose, where there is one. */
+    @Suppress("UNUSED_PARAMETER")
+    fun playlistsWithCovers(
+        list: List<com.music.bitchord.data.model.UserPlaylist>,
+        version: Int,
+    ): List<com.music.bitchord.data.model.UserPlaylist> = list.map { p ->
+        playlistCover(p.browseId)?.let { p.copy(thumbnailUrl = it) } ?: p
+    }
+
+    fun hasCover(key: String): Boolean = uriFor(key) != null
+
+    /** The override key for an artist or playlist target, or null for anything else. */
+    fun keyFor(type: com.music.bitchord.data.model.BrowseType, browseId: String?, title: String): String? = when {
+        LocalGroups.isArtist(browseId) || type == com.music.bitchord.data.model.BrowseType.ARTIST -> artistKey(title)
+        browseId != null && (type == com.music.bitchord.data.model.BrowseType.PLAYLIST || browseId.startsWith("local:")) ->
+            playlistKey(browseId)
+        else -> null
+    }
 }
