@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -70,6 +71,7 @@ object OfflinePlaylists {
     /** The [Song.localUri]s in [LIKED_ID], for a heart to be drawn without a scan. */
     val liked: StateFlow<Set<String>> = _liked.asStateFlow()
 
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
     fun init(context: Context, likedTitle: String) {
         if (this::prefs.isInitialized) return
         this.likedTitle = likedTitle
@@ -79,7 +81,7 @@ object OfflinePlaylists {
         // made before this collector is up is still the newest state when it is.
         val loaded = _playlists.value
         io.launch {
-            playlists.filter { it !== loaded }.conflate().collect { persist(it) }
+            playlists.filter { it !== loaded }.debounce(1500).collect { persist(it) }
         }
     }
 
@@ -286,9 +288,13 @@ object OfflinePlaylists {
         return array.toString()
     }
 
+    @Volatile private var lastPersisted: String? = null
+
     private fun persist(list: List<OfflinePlaylist>) {
         runCatching {
             val json = encode(list)
+            if (json == lastPersisted) return
+            lastPersisted = json
             prefs.edit().putString(KEY_PLAYLISTS, json).apply()
             LikedBackup.write(json)
         }.onFailure { DebugLog.w("BitChord", "Offline playlists not saved: ${it.message}") }

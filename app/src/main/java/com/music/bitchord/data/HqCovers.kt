@@ -9,6 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import java.io.File
@@ -41,10 +44,19 @@ object HqCovers {
         ids = folder.list().orEmpty().filter { it.endsWith(".jpg") }.map { it.removeSuffix(".jpg") }.toSet()
         val app = context.applicationContext
         io.launch {
-            OfflinePlaylists.playlists.collect { lists ->
-                val songs = lists.flatMap { it.songs }.filter { it.localUri != null }.distinctBy { it.localUri }
-                upgrade(app, songs)
-            }
+            // Wait out app start-up, and only look again when the set of songs
+            // changes: saving a sharper cover republishes the lists, which used
+            // to start another full pass over every song, again and again.
+            delay(20_000)
+            OfflinePlaylists.playlists
+                .map { lists -> lists.flatMap { it.songs }.mapNotNull { it.localUri }.toSet() }
+                .distinctUntilChanged()
+                .collectLatest { uris ->
+                    delay(3_000)
+                    val songs = OfflinePlaylists.playlists.value.flatMap { it.songs }
+                        .filter { it.localUri in uris }.distinctBy { it.localUri }
+                    upgrade(app, songs)
+                }
         }
     }
 

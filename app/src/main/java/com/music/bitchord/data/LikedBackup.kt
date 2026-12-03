@@ -77,7 +77,10 @@ object LikedBackup {
             OfflinePlaylists.restoreFrom(text)
         }.getOrDefault(false)
         if (fromFolder) return true
-        val fromMusic = runCatching { readMusic()?.let(OfflinePlaylists::restoreFrom) == true }.getOrDefault(false)
+        val fromMusic = runCatching {
+            (readMusic() ?: java.io.File(musicFile().parentFile, "BitChord/$FILE_NAME").takeIf { it.isFile }?.readText())
+                ?.let(OfflinePlaylists::restoreFrom) == true
+        }.getOrDefault(false)
         if (fromMusic) return true
         return runCatching {
             val file = findShared(context) ?: return false
@@ -86,17 +89,21 @@ object LikedBackup {
         }.getOrDefault(false)
     }
 
-    /** `Music/BitChord/` on shared storage: the default home of the backup. */
+    /** The `Music` folder on shared storage: the default home of the backup. */
     private fun musicFile(): java.io.File =
         java.io.File(
             android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC),
-            "BitChord/$FILE_NAME",
+            FILE_NAME,
         )
 
     private fun writeMusic(json: String) {
         val file = musicFile()
         file.parentFile?.mkdirs()
         file.writeText(json)
+        // The copy an earlier build kept in Music/BitChord is now stale.
+        runCatching {
+            java.io.File(file.parentFile, "BitChord/$FILE_NAME").takeIf { it.isFile }?.delete()
+        }
     }
 
     private fun readMusic(): String? = musicFile().takeIf { it.isFile && it.canRead() }?.readText()
