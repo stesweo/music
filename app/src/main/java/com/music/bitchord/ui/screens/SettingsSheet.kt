@@ -716,11 +716,11 @@ fun SettingsScreen(
                     )
                 }
             }
-            row("Direct volume control (DVC)", "dvc", "volume") {
+            row("Direct volume control", "dvc", "volume") {
                 val dvc by com.music.bitchord.playback.FineVolume.enabled.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Direct volume control (DVC)",
+                    title = "Direct volume control",
                     subtitle = "Volume in 1% steps, in step with the system volume.",
                     trailing = {
                         IosSwitch(
@@ -750,7 +750,7 @@ fun SettingsScreen(
                 val cubic by com.music.bitchord.playback.FineVolume.cubic.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Cubic perceptual taper (x\u00B3)",
+                    title = "Cubic perceptual taper",
                     subtitle = "A volume curve that follows how the ear hears loudness.",
                     trailing = {
                         IosSwitch(

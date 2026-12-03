@@ -49,6 +49,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -502,7 +503,9 @@ private fun HomeTitle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             androidx.compose.foundation.Image(
-                painter = painterResource(Res.drawable.app_icon),
+                painter = painterResource(
+                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Res.drawable.app_icon_silver else Res.drawable.app_icon,
+                ),
                 contentDescription = null,
                 modifier = Modifier
                     .height(logoHeight * 1.5f)

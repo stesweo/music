@@ -369,7 +369,12 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
                 if (panel) {
                     // The icon and the number sit on the fill once it reaches them, and flip to dark there.
                     val onFill = fill * PANEL_HEIGHT.value > 74f
-                    val ink = if (onFill) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                    // Eased across the switch rather than snapping, as the fill passes the number.
+                    val ink by androidx.compose.animation.animateColorAsState(
+                        targetValue = if (onFill) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "volumeInk",
+                    )
                     val glyph = when {
                         current <= 0f -> 0
                         current < 0.5f -> 1

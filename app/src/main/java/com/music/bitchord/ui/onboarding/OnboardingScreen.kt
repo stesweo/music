@@ -73,6 +73,8 @@ import com.music.bitchord.R
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_google_g
 import com.music.bitchord.sharedui.resources.app_icon
+import com.music.bitchord.sharedui.resources.app_icon_silver
+import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.sharedui.resources.ic_logo
 import org.jetbrains.compose.resources.painterResource
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -221,7 +223,9 @@ private fun ColumnScope.NamePage(
         Column {
             Spacer(Modifier.height(56.dp))
             Image(
-                painter = painterResource(Res.drawable.app_icon),
+                painter = painterResource(
+                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Res.drawable.app_icon_silver else Res.drawable.app_icon,
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
             )
