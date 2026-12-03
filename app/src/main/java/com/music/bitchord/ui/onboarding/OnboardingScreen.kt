@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.onboarding
 
+import com.music.bitchord.sharedui.resources.app_icon_silver
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -223,7 +224,9 @@ private fun ColumnScope.NamePage(
         Column {
             Spacer(Modifier.height(56.dp))
             Image(
-                painter = painterResource(Res.drawable.app_icon_tile),
+                painter = painterResource(
+                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Res.drawable.app_icon_silver else Res.drawable.app_icon,
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
             )

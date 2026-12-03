@@ -503,7 +503,9 @@ private fun HomeTitle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             androidx.compose.foundation.Image(
-                painter = painterResource(Res.drawable.app_icon_tile),
+                painter = painterResource(
+                    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Res.drawable.app_icon_silver else Res.drawable.app_icon,
+                ),
                 contentDescription = null,
                 modifier = Modifier
                     .height(logoHeight * 1.5f)
