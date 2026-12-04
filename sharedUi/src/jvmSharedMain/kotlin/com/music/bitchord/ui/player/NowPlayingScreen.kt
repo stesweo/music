@@ -2823,8 +2823,8 @@ fun NowPlayingScreen(
                                             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                                                 colorStops = arrayOf(
                                                     0f to Color.Black,
-                                                    0.34f to Color.Black,
-                                                    0.62f to Color.Transparent,
+                                                    0.56f to Color.Black,
+                                                    0.72f to Color.Transparent,
                                                 ),
                                                 startY = 0f,
                                                 endY = size.height,

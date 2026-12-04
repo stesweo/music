@@ -514,8 +514,8 @@ private fun NewPlaylistForm(
             }
         }
 
-        // A playlist on the device is seen by whoever holds the device.
-        if (!offline) {
+        // Playlists are made on the device and stay private: nothing to choose.
+        if (false) {
             SheetHeading(stringResource(R.string.who_can_see_it).uppercase(Locale.getDefault()))
             Row(
                 modifier = Modifier
