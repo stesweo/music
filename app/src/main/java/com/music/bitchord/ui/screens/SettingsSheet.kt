@@ -516,7 +516,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "music/hertz".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -1237,7 +1237,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.Download,
                     title = "liked songs backup",
-                    subtitle = "saved in Music/; tap to also pick a folder.",
+                    subtitle = "saved in music/; tap to also pick a folder.",
                     value = if (folder.isEmpty()) "On" else "On + folder",
                     onClick = { picker.launch(null) },
                 )

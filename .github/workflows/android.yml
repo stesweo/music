@@ -48,5 +48,5 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         gh release create "v${{ github.run_number }}" app/build/outputs/apk/prod/release/*arm64-v8a*.apk \
-          --title "BitChord v${{ github.run_number }}" \
+          --title "hertz v${{ github.run_number }}" \
           --notes "Signed prod release build of ${{ github.sha }}"

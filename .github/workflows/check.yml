@@ -55,7 +55,7 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: bitchord-benchmark
+          name: hertz-benchmark
           path: app/build/outputs/apk/prod/benchmark/*.apk
 
       # A release asset downloads as the bare .apk, not wrapped in a zip.

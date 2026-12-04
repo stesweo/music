@@ -21,9 +21,10 @@ import kotlinx.coroutines.launch
  * same folder again after a reinstall and the lists come back.
  */
 object LikedBackup {
-    private const val PREFS = "bitchord_liked_backup"
+    private const val PREFS = "hertz_liked_backup"
+    private const val MARK = "#HERTZ-LIKED:"
     private const val KEY_FOLDER = "folder"
-    private const val FILE_NAME = "bitchord_liked_songs.json"
+    private const val FILE_NAME = "hertz_liked_songs.m3u"
     private const val MIME = "application/json"
 
     private var appContext: Context? = null
@@ -77,46 +78,31 @@ object LikedBackup {
             OfflinePlaylists.restoreFrom(text)
         }.getOrDefault(false)
         if (fromFolder) return true
-        val fromMusic = runCatching {
-            (readMusic() ?: java.io.File(musicFile().parentFile, "BitChord/$FILE_NAME").takeIf { it.isFile }?.readText())
-                ?.let(OfflinePlaylists::restoreFrom) == true
-        }.getOrDefault(false)
-        if (fromMusic) return true
-        return runCatching {
-            val file = findShared(context) ?: return false
-            val text = context.contentResolver.openInputStream(file)?.use { it.readBytes().decodeToString() } ?: return false
-            OfflinePlaylists.restoreFrom(text)
-        }.getOrDefault(false)
+        return runCatching { readMusic(context)?.let(OfflinePlaylists::restoreFrom) == true }.getOrDefault(false)
     }
 
-    /** The `Music` folder on shared storage: the default home of the backup. */
-    private fun musicFile(): java.io.File =
-        java.io.File(
-            android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC),
-            FILE_NAME,
-        )
+    /**
+     * The backup lives in the `Music` folder itself, no folder of its own, by
+     * default. It is saved as an .m3u playlist file — the one kind of file
+     * Android lets an app put in Music through MediaStore, and one that music
+     * apps simply ignore — with the lists on a comment line.
+     */
+    private val musicFolder: java.io.File
+        get() = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC)
 
-    private fun writeMusic(json: String) {
-        val file = musicFile()
-        file.parentFile?.mkdirs()
-        file.writeText(json)
-        // The copy an earlier build kept in Music/BitChord is now stale.
-        runCatching {
-            java.io.File(file.parentFile, "BitChord/$FILE_NAME").takeIf { it.isFile }?.delete()
-        }
-    }
+    private fun wrap(json: String) = "#EXTM3U\n$MARK$json\n"
 
-    private fun readMusic(): String? = musicFile().takeIf { it.isFile && it.canRead() }?.readText()
+    private fun unwrap(text: String): String =
+        text.lineSequence().firstOrNull { it.startsWith(MARK) }?.removePrefix(MARK) ?: text
 
-    /** The copy kept in Documents/BitChord on shared storage — always on, no folder to pick. */
-    private fun findShared(context: Context): Uri? {
+    private fun findMusic(context: Context): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val collection = MediaStore.Files.getContentUri("external")
         context.contentResolver.query(
             collection,
             arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(FILE_NAME, "Documents/BitChord%"),
+            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?",
+            arrayOf(FILE_NAME, "Music/"),
             "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
         )?.use { c ->
             if (c.moveToFirst()) return android.content.ContentUris.withAppendedId(collection, c.getLong(0))
@@ -124,24 +110,36 @@ object LikedBackup {
         return null
     }
 
-    private fun writeShared(context: Context, json: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val target = findShared(context) ?: context.contentResolver.insert(
-            MediaStore.Files.getContentUri("external"),
-            ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
-                put(MediaStore.MediaColumns.MIME_TYPE, MIME)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "Documents/BitChord/")
-            },
-        ) ?: return
-        context.contentResolver.openOutputStream(target, "wt")?.use { it.write(json.toByteArray()) }
+    private fun readMusic(context: Context): String? {
+        val viaStore = runCatching {
+            val uri = findMusic(context) ?: return@runCatching null
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+        }.getOrNull()
+        val text = viaStore ?: java.io.File(musicFolder, FILE_NAME).takeIf { it.isFile && it.canRead() }?.readText()
+        return text?.let(::unwrap)
+    }
+
+    private fun writeMusic(context: Context, json: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val target = findMusic(context) ?: context.contentResolver.insert(
+                MediaStore.Files.getContentUri("external"),
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "audio/x-mpegurl")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Music/")
+                },
+            ) ?: return
+            context.contentResolver.openOutputStream(target, "wt")?.use { it.write(wrap(json).toByteArray()) }
+        } else {
+            musicFolder.mkdirs()
+            java.io.File(musicFolder, FILE_NAME).writeText(wrap(json))
+        }
     }
 
     /** Called after every change to the lists; runs on the caller's background thread. */
     fun write(json: String) {
         val context = appContext ?: return
-        runCatching { writeMusic(json) }
-        runCatching { writeShared(context, json) }
+        runCatching { writeMusic(context, json) }
         runCatching {
             val tree = _folder.value.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return
             val target = find(context, tree) ?: run {
