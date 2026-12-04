@@ -147,7 +147,7 @@ fun AccountAndScrobblingScreen(
         ) {
             SettingsRow(
                 icon = ImageVector.vectorResource(R.drawable.ic_discord),
-                title = "Discord",
+                title = "discord",
                 subtitle = when {
                     discordToken.isEmpty() -> stringResource(R.string.tap_to_connect)
                     !discordRpcEnabled -> stringResource(R.string.connected_presence_off)
@@ -203,7 +203,7 @@ fun AccountAndScrobblingScreen(
                 RowDivider()
                 SettingsRow(
                     icon = SfIcons.History,
-                    title = "Last.fm",
+                    title = "last.fm",
                     subtitle = if (lastfmSessionKey.isNotBlank()) {
                         stringResource(R.string.signed_in_as, lastfmUsername)
                     } else {
@@ -329,7 +329,7 @@ fun AccountAndScrobblingScreen(
                 RowDivider()
                 SettingsRow(
                     icon = SfIcons.History,
-                    title = "Last.fm",
+                    title = "last.fm",
                     subtitle = stringResource(R.string.back_in_future_version),
                     enabled = false,
                 )

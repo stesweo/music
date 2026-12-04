@@ -9,7 +9,7 @@ class LibraryShelfOrderingTest {
 
     private fun item(id: String, title: String) = ShelfItem(
         title = title,
-        subtitle = "Playlist",
+        subtitle = "playlist",
         thumbnailUrl = null,
         videoId = null,
         browseId = id,

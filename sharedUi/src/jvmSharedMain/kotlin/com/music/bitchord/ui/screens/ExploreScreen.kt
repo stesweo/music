@@ -116,8 +116,8 @@ fun ExploreScreen(
                 if (discoveryShelves != null || discoveryLoading || discoveryMessage != null) {
                     item(key = "discover-header") {
                         ExploreSectionHeader(
-                            title = "Discover",
-                            subtitle = "Songs like the ones on your device",
+                            title = "discover",
+                            subtitle = "songs like the ones on your device",
                         )
                     }
                     when {
@@ -132,7 +132,7 @@ fun ExploreScreen(
                         else -> item(key = "discover-message") { MessageState(discoveryMessage.orEmpty()) }
                     }
                     item(key = "genres-header") {
-                        ExploreSectionHeader(title = "From your library", subtitle = "Mixes made from your own songs")
+                        ExploreSectionHeader(title = "from your library", subtitle = "mixes made from your own songs")
                     }
                 }
                 when (state) {

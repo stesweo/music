@@ -72,7 +72,7 @@ fun CoverSearchDialog(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Search cover", fontSize = 17.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.onSurface)
+            Text("search cover", fontSize = 17.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.onSurface)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -83,8 +83,8 @@ fun CoverSearchDialog(
             )
             Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 380.dp), contentAlignment = Alignment.Center) {
                 when {
-                    loading -> Text("Searching…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    searched && results.isEmpty() -> Text("No pictures found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    loading -> Text("searching…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    searched && results.isEmpty() -> Text("no pictures found", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else -> LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,12 +106,12 @@ fun CoverSearchDialog(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "From gallery",
+                    "from gallery",
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable(onClick = onPickFromGallery).padding(8.dp),
                 )
                 Text(
-                    "Cancel",
+                    "cancel",
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp),
                 )

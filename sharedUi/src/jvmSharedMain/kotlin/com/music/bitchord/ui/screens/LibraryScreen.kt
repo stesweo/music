@@ -399,7 +399,7 @@ private fun PlaylistShelf(
             NewShelfCard(
                 icon = BitChordIcons.Plus,
                 label = stringResource(Res.string.new_playlist),
-                subtitle = stringResource(Res.string.saved_to_youtube_music),
+                subtitle = null,
                 onClick = onNewPlaylist,
             )
             if (onImportSpotifyPlaylist != null) {
@@ -588,7 +588,7 @@ fun LibraryGridPage(
                     NewShelfCard(
                         icon = BitChordIcons.Plus,
                         label = stringResource(Res.string.new_playlist),
-                        subtitle = stringResource(Res.string.saved_to_youtube_music),
+                        subtitle = null,
                         onClick = onNewPlaylist,
                         modifier = Modifier.fillMaxWidth(),
                     )

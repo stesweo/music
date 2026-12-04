@@ -83,7 +83,7 @@ private fun AudioDialogCard(title: String, song: Song?, onDismiss: () -> Unit, c
             AlertRule()
             Box(Modifier.fillMaxWidth().heightIn(max = 520.dp)) { content() }
             AlertRule()
-            AlertAction(label = "Done", emphasised = true, onClick = onDismiss)
+            AlertAction(label = "done", emphasised = true, onClick = onDismiss)
         }
     }
 }
@@ -165,7 +165,7 @@ internal fun SongXrayDialog(song: Song, onDismiss: () -> Unit) {
                 ) {
                     Column {
                         Text(
-                            "Fidelity",
+                            "fidelity",
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         )
@@ -251,7 +251,7 @@ internal fun SongSpectrogramDialog(song: Song, onDismiss: () -> Unit) {
                         }
                         Image(
                             bitmap = bitmap,
-                            contentDescription = "Spectrogram",
+                            contentDescription = "spectrogram",
                             modifier = Modifier.weight(1f).height(240.dp).clip(RoundedCornerShape(6.dp)),
                             contentScale = ContentScale.FillBounds,
                         )

@@ -278,8 +278,8 @@ fun BrowseActionsMenu(
                     }
                 }
             }
-            onChangeCover?.let { ActionRow(SfIcons.Pencil, "Change cover", onClick = it) }
-            onResetCover?.let { ActionRow(SfIcons.Trash, "Reset cover", onClick = it) }
+            onChangeCover?.let { ActionRow(SfIcons.Pencil, "change cover", onClick = it) }
+            onResetCover?.let { ActionRow(SfIcons.Trash, "reset cover", onClick = it) }
             onReorder?.let {
                 ActionRow(SfIcons.Reorder, stringResource(R.string.reorder_songs), onClick = it)
             }

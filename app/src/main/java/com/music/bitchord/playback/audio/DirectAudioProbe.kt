@@ -43,7 +43,7 @@ object DirectAudioProbe {
                 supportsFloat = false,
                 supportsPcm24 = false,
                 supportsPcm16 = false,
-                description = "Direct playback not supported or API < 33",
+                description = "direct playback not supported or api < 33",
             )
         }
     }

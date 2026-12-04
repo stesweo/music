@@ -2183,7 +2183,7 @@ private fun LosslessOrStats(
             modifier = modifier,
         )
         nerdStats?.isDolbyAtmos == true -> LosslessLabel(
-            text = "Dolby Atmos",
+            text = "dolby atmos",
             animated = true,
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,

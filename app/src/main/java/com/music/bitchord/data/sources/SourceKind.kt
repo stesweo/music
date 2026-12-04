@@ -70,7 +70,7 @@ enum class SourceKind(
      * anything the app fell back to.
      */
     ADDON(
-        label = "Addon",
+        label = "addon",
         detail = "An addon server you host or were given a link to. Searched and streamed over " +
             "plain HTTP — no code is downloaded or run.",
         labels = listOf("FLAC", "Lossless", "Hi-Res"),
@@ -90,7 +90,7 @@ enum class SourceKind(
      * one — same protocol as [MODULE], served by the same [ModuleSource].
      */
     CUSTOM_MODULE(
-        label = "Custom module",
+        label = "custom module",
         detail = "Your own compatible module index. Tried before the built-in one.",
         labels = listOf("FLAC", "Lossless", "Hi-Res", "Plugins"),
         needsServer = true,
@@ -118,7 +118,7 @@ enum class SourceKind(
      * which loses an entry whose kind it cannot resolve.
      */
     MODULE(
-        label = "Module source",
+        label = "module source",
         detail = "A URL to a compatible module index. Modules are JS plugins that " +
             "can search and stream from services like Tidal, Qobuz, Apple Music and more.",
         labels = listOf("FLAC", "Lossless", "Hi-Res", "Plugins"),
@@ -144,7 +144,7 @@ enum class SourceKind(
      * radio station or a related-tracks queue.
      */
     YOUTUBE(
-        label = "YouTube Music",
+        label = "youtube music",
         detail = "The full catalogue, at Opus up to about 171 kbps. Lossy — there is no " +
             "lossless rendition to ask for.",
         labels = listOf("Lossy", "Full catalogue", "Radio"),

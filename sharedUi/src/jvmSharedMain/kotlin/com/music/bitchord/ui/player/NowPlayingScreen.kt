@@ -2801,10 +2801,41 @@ fun NowPlayingScreen(
                             },
                         )
                     }
+                    // The simple theme: the blurred cover only over the top of the screen,
+                    // dimmed, and gone into black well before the controls.
+                    val simpleTheme = playerTheme == PlayerTheme.SIMPLE && !tabletArtworkBackdrop
+                    if (simpleTheme) {
+                        Box(Modifier.fillMaxSize().background(Color.Black))
+                    }
                     fullArtworkBlurContent(
                         Modifier
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
-                            .graphicsLayer { alpha = fullArtworkBackdropAlpha },
+                            .graphicsLayer {
+                                alpha = fullArtworkBackdropAlpha
+                                if (simpleTheme) compositingStrategy = CompositingStrategy.Offscreen
+                            }
+                            .then(
+                                if (simpleTheme) {
+                                    Modifier.drawWithContent {
+                                        drawContent()
+                                        drawRect(Color.Black.copy(alpha = 0.38f))
+                                        drawRect(
+                                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                colorStops = arrayOf(
+                                                    0f to Color.Black,
+                                                    0.34f to Color.Black,
+                                                    0.62f to Color.Transparent,
+                                                ),
+                                                startY = 0f,
+                                                endY = size.height,
+                                            ),
+                                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                        )
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     )
                 }
 

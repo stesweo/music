@@ -716,11 +716,11 @@ fun SettingsScreen(
                     )
                 }
             }
-            row("Direct volume control", "dvc", "volume") {
+            row("direct volume control", "dvc", "volume") {
                 val dvc by com.music.bitchord.playback.FineVolume.enabled.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Direct volume control",
+                    title = "direct volume control",
                     subtitle = "volume in 1% steps, in step with the system volume.",
                     trailing = {
                         IosSwitch(
@@ -731,11 +731,11 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setEnabled(!dvc) },
                 )
             }
-            row("Volume panel in player", "volume", "panel", "dvc") {
+            row("volume panel in player", "volume", "panel", "dvc") {
                 val inPlayer by com.music.bitchord.playback.FineVolume.panelInPlayer.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Volume panel in player",
+                    title = "volume panel in player",
                     subtitle = "show the volume panel over the full player.",
                     trailing = {
                         IosSwitch(
@@ -746,11 +746,11 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setPanelInPlayer(!inPlayer) },
                 )
             }
-            row("Cubic perceptual taper", "cubic", "taper", "volume", "curve", "dvc") {
+            row("cubic perceptual taper", "cubic", "taper", "volume", "curve", "dvc") {
                 val cubic by com.music.bitchord.playback.FineVolume.cubic.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Cubic perceptual taper",
+                    title = "cubic perceptual taper",
                     subtitle = "a volume curve that follows how the ear hears loudness.",
                     trailing = {
                         IosSwitch(
@@ -761,7 +761,7 @@ fun SettingsScreen(
                     onClick = { com.music.bitchord.playback.FineVolume.setCubic(!cubic) },
                 )
             }
-            row("Maximum device volume", "safe", "hearing", "limit", "ceiling", "dvc") {
+            row("maximum device volume", "safe", "hearing", "limit", "ceiling", "dvc") {
                 val ceiling by com.music.bitchord.playback.FineVolume.ceiling.collectAsStateWithLifecycle()
                 val next = {
                     val steps = com.music.bitchord.playback.FineVolume.CEILINGS
@@ -769,7 +769,7 @@ fun SettingsScreen(
                 }
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
-                    title = "Maximum device volume",
+                    title = "maximum device volume",
                     subtitle = "the loudest dvc can go, for your hearing.",
                     value = "$ceiling%",
                     onClick = { next() },

@@ -368,11 +368,11 @@ fun SongActionsMenu(
             showingSongInfo = true
         }
         if (song.localUri != null) {
-            ActionRow(SfIcons.BarChart, "X-ray", accent = palette.accent) { showingXray = true }
-            ActionRow(SfIcons.Waves, "Spectrogram", accent = palette.accent) { showingSpectrogram = true }
+            ActionRow(SfIcons.BarChart, "x-ray", accent = palette.accent) { showingXray = true }
+            ActionRow(SfIcons.Waves, "spectrogram", accent = palette.accent) { showingSpectrogram = true }
             val coverContext = androidx.compose.ui.platform.LocalContext.current
             val coverScope = androidx.compose.runtime.rememberCoroutineScope()
-            ActionRow(SfIcons.Download, "Get sharper cover", accent = palette.accent) {
+            ActionRow(SfIcons.Download, "get sharper cover", accent = palette.accent) {
                 android.widget.Toast.makeText(coverContext, "Looking on Spotify…", android.widget.Toast.LENGTH_SHORT).show()
                 coverScope.launch {
                     val message = com.music.bitchord.data.HqCovers.refreshNow(coverContext, song)

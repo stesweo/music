@@ -4070,11 +4070,11 @@ private fun BitChordApp(
                                 devicePlaylists = devicePlaylistItems,
                                 // Albums, Artists and Playlists, each its own page; no folders, queue or album artists.
                                 sections = listOf(
-                                    LibrarySection("Albums", com.music.bitchord.ui.icons.SfIcons.Album) {
+                                    LibrarySection("albums", com.music.bitchord.ui.icons.SfIcons.Album) {
                                         navigator.push(
                                             AppRoute.LibraryShowAll(
                                                 HomeShelf(
-                                                    title = "Albums",
+                                                    title = "albums",
                                                     items = libraryAllAlbums.map { group ->
                                                         ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
                                                     },
@@ -4082,11 +4082,11 @@ private fun BitChordApp(
                                             ),
                                         )
                                     },
-                                    LibrarySection("Artists", com.music.bitchord.ui.icons.SfIcons.Artist) {
+                                    LibrarySection("artists", com.music.bitchord.ui.icons.SfIcons.Artist) {
                                         navigator.push(
                                             AppRoute.LibraryShowAll(
                                                 HomeShelf(
-                                                    title = "Artists",
+                                                    title = "artists",
                                                     items = libraryAllArtists.map { group ->
                                                         ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
                                                     },
@@ -4095,7 +4095,7 @@ private fun BitChordApp(
                                             ),
                                         )
                                     },
-                                    LibrarySection("Playlists", com.music.bitchord.ui.icons.SfIcons.PlaylistPlay) {
+                                    LibrarySection("playlists", com.music.bitchord.ui.icons.SfIcons.PlaylistPlay) {
                                         navigator.push(
                                             AppRoute.LibraryShowAll(HomeShelf(YtMusicRepository.PLAYLISTS_SHELF, devicePlaylistItems)),
                                         )
@@ -5633,18 +5633,6 @@ private fun BitChordApp(
                     browseMenuOrigin = null
                 },
                 startRenaming = browseRenameInSheet,
-                onMoreLike = if (target.type == BrowseType.ARTIST || LocalGroups.isArtist(target.browseId)) {
-                    {
-                        browseActions = null
-                        val own = target.songs.ifEmpty {
-                            target.browseId?.let { LocalGroups.songsOf(it, localLibrarySongs) }.orEmpty()
-                        }
-                        viewModel.loadMoreLike(target.title, own)
-                        navigator.push(AppRoute.MoreLike(target.title))
-                    }
-                } else {
-                    null
-                },
                 onChangeCover = coverKey?.let { key ->
                     {
                         browseActions = null
@@ -6300,7 +6288,7 @@ private fun BitChordApp(
                             )
                         }
                         Text(
-                            "Sign in to Discord",
+                            "sign in to discord",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                         )
