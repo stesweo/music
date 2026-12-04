@@ -150,6 +150,14 @@ data class Song(
      */
     val feedbackToken: String? = null,
 ) {
+    init {
+        // Names of songs, artists and albums keep their own capitals on screen.
+        ContentNames.note(title)
+        ContentNames.note(artist)
+        ContentNames.note(albumName)
+        artists.forEach { ContentNames.note(it.name) }
+    }
+
     /** Legacy derived property: true if and only if [queueTier] is [QueueTier.AUTOPLAY]. */
     val fromAutoplay: Boolean get() = queueTier == QueueTier.AUTOPLAY
 
@@ -444,7 +452,9 @@ data class BrowseItem(
     val subtitle: String,
     val thumbnailUrl: String?,
     val type: BrowseType,
-)
+) {
+    init { ContentNames.note(title) }
+}
 
 /** Search rows are heterogeneous once filters other than "Songs" are used. */
 sealed interface SearchResult {
@@ -481,7 +491,9 @@ data class ShelfItem(
      * picture the player can show. Drawn as a 16:9 card, as the web player does.
      */
     val isVideo: Boolean = false,
-)
+) {
+    init { ContentNames.note(title) }
+}
 
 /**
  * A "Mixed for you" card and its English title, which is what says what kind

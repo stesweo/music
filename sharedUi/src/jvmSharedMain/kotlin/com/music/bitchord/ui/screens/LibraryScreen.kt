@@ -547,7 +547,7 @@ fun LibraryGridPage(
         if (needle.isNotEmpty() && sortedShelf.items.isEmpty()) {
             item(key = "library-search-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "No ${shelf.title.lowercase()} match \"$needle\"",
+                    text = "no ${shelf.title.lowercase()} match \"$needle\"",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 24.dp),

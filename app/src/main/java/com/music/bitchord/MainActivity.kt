@@ -3191,7 +3191,7 @@ private fun BitChordApp(
                             ) {
                                 item(key = "more-like-title") {
                                     Text(
-                                        text = "More like ${pageRoute.artist}",
+                                        text = "more like ${pageRoute.artist}",
                                         style = MaterialTheme.typography.displaySmall,
                                         color = MaterialTheme.colorScheme.onBackground,
                                         modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),

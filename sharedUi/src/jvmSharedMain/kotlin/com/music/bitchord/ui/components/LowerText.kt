@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.unit.TextUnit
+import com.music.bitchord.data.model.ContentNames
 
 /**
  * The app writes everything in lower case. Every screen draws its text through
@@ -25,6 +26,27 @@ import androidx.compose.ui.unit.TextUnit
  */
 object LowerCase {
     const val ENABLED = true
+
+    private val joints = Regex("(\\s[•·]\\s|,\\s|\\s&\\s|\\sfeat\\.?\\s|\\n)")
+
+    /**
+     * Lower case, except the names of songs, artists and albums, which stay as
+     * written. A line made of several ("Single • Karun") is looked at piece by piece.
+     */
+    fun of(text: String): String {
+        if (ContentNames.has(text)) return text
+        if (text.none { it.isUpperCase() }) return text
+        val out = StringBuilder()
+        var last = 0
+        for (m in joints.findAll(text)) {
+            out.append(piece(text.substring(last, m.range.first))).append(m.value.lowercase())
+            last = m.range.last + 1
+        }
+        out.append(piece(text.substring(last)))
+        return out.toString()
+    }
+
+    private fun piece(part: String): String = if (ContentNames.has(part)) part else part.lowercase()
 }
 
 @Composable
@@ -47,7 +69,7 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
 ) {
-    val shown = if (LowerCase.ENABLED) remember(text) { text.lowercase() } else text
+    val shown = if (LowerCase.ENABLED) remember(text) { LowerCase.of(text) } else text
     androidx.compose.material3.Text(
         text = shown,
         modifier = modifier,
@@ -90,7 +112,7 @@ fun Text(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
 ) {
-    val shown = if (LowerCase.ENABLED) remember(text) { text.toLowerCase(LocaleList.current) } else text
+    val shown = if (LowerCase.ENABLED) remember(text) { if (ContentNames.has(text.text)) text else text.toLowerCase(LocaleList.current) } else text
     androidx.compose.material3.Text(
         text = shown,
         modifier = modifier,

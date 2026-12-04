@@ -199,7 +199,7 @@ fun BrowseActionsMenu(
                 }
             }
             onMoreLike?.let {
-                ActionRow(SfIcons.Radio, "More like ${target.title}", onClick = it)
+                ActionRow(SfIcons.Radio, "more like ${target.title}", onClick = it)
             }
             ActionRow(
                 SfIcons.PlayNext,

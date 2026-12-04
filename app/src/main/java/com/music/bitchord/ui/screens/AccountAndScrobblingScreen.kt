@@ -165,7 +165,7 @@ fun AccountAndScrobblingScreen(
             ) {
                 SettingsRow(
                     icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
+                    title = "listenbrainz",
                     subtitle = if (listenBrainzEnabled && listenBrainzToken.isNotBlank()) {
                         stringResource(R.string.connected)
                     } else {
@@ -322,7 +322,7 @@ fun AccountAndScrobblingScreen(
             ) {
                 SettingsRow(
                     icon = SfIcons.Cloud,
-                    title = "ListenBrainz",
+                    title = "listenbrainz",
                     subtitle = stringResource(R.string.back_in_future_version),
                     enabled = false,
                 )

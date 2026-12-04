@@ -310,7 +310,7 @@ fun SearchScreen(
                             if (songs.size > LIBRARY_ALL_SONGS) {
                                 item(key = "library:all:songs-more") {
                                     Text(
-                                        text = "See all ${songs.size} songs",
+                                        text = "see all ${songs.size} songs",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier
