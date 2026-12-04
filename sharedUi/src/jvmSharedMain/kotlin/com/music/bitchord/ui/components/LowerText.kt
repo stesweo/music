@@ -27,7 +27,7 @@ import com.music.bitchord.data.model.ContentNames
 object LowerCase {
     const val ENABLED = true
 
-    private val joints = Regex("(\\s[•·]\\s|,\\s|\\s&\\s|\\sfeat\\.?\\s|\\n)")
+    private val joints = Regex("(\\s[•·]\\s|,\\s|;\\s|\\s&\\s|\\s-\\s|\\s/\\s|\\s[x×]\\s|\\sand\\s|\\s(?:feat|ft|with)\\.?\\s|\\n)")
 
     /**
      * Lower case, except the names of songs, artists and albums, which stay as

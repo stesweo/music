@@ -2064,7 +2064,8 @@ private fun CreditLine(
 ) {
     segments.forEach { segment ->
         val credit = segment.credit
-        Text(
+        // Artist names keep their capitals: no lower-casing wrapper here.
+        androidx.compose.material3.Text(
             text = segment.text,
             style = style,
             color = color,
