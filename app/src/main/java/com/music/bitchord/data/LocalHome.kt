@@ -12,7 +12,7 @@ import com.music.bitchord.data.stats.RankedSong
  */
 object LocalHome {
     const val QUICK_PICKS = "Quick picks"
-    const val ALBUMS_AND_SINGLES = "Albums & singles"
+    const val ALBUMS_AND_SINGLES = "albums & singles"
 
     private const val QUICK_PICKS_LIMIT = 20
     private const val ALBUMS_LIMIT = 40

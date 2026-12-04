@@ -403,7 +403,7 @@ fun DetailScreen(
                     item.videoId != null && !id.startsWith("MPRE") ||
                     item.videoId == null && (id.startsWith("VL") || id.startsWith("PL") || id.startsWith("RD") || id.startsWith("OLP"))
                 }
-                if (kept.isEmpty()) null else shelf.copy(items = kept)
+                if (kept.isEmpty()) null else shelf.copy(title = shelf.title.lowercase(), items = kept)
             }
         }
     }
