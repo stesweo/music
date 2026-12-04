@@ -169,10 +169,11 @@ fun LibraryScreen(
                     )
                 }
             }
-            // Listening stats lead the page, above the sections as well.
-            item(key = "replay") { replay() }
+            // Listening stats close the page, below the playlists and sections.
+            val replayLast: LazyListScope.() -> Unit = { item(key = "replay") { replay() } }
             if (sections != null) {
                 item(key = "sections") { LibrarySectionList(sections) }
+                replayLast()
                 return@LazyColumn
             }
             if (links.isNotEmpty()) {
@@ -189,6 +190,7 @@ fun LibraryScreen(
                     )
                 }
                 extraContent?.invoke(this)
+                replayLast()
                 return@LazyColumn
             }
             if (deviceItems.isNotEmpty()) {
@@ -221,6 +223,7 @@ fun LibraryScreen(
                         onAction = onSignIn,
                     )
                 }
+                replayLast()
                 return@LazyColumn
             }
             when (state) {
@@ -272,6 +275,7 @@ fun LibraryScreen(
                     }
                 }
             }
+            replayLast()
         }
     }
 }
