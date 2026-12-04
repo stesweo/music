@@ -412,12 +412,15 @@ fun DetailScreen(
     // confirmed by a shared title in both catalogues — so it waits for the
     // page's songs. Null until (and unless) it arrives; the YouTube header
     // stands in meanwhile.
+    // An artist tied to one YouTube channel (a name several artists share) keeps that
+    // channel's own picture: Apple's search by name would find a namesake.
+    val pinnedToChannel = isArtist && com.music.bitchord.data.ArtistLinks.handleFor(page.title) != null
     var appleArt by remember(page.browseId) {
-        mutableStateOf(if (isArtist) AppleArtistArtRepository.cached(page.browseId) else null)
+        mutableStateOf(if (isArtist && !pinnedToChannel) AppleArtistArtRepository.cached(page.browseId) else null)
     }
     val songsLoading = page.songs is UiState.Loading
     LaunchedEffect(page.browseId, page.title, songsLoading) {
-        if (isArtist && !songsLoading) {
+        if (isArtist && !songsLoading && !pinnedToChannel) {
             appleArt = AppleArtistArtRepository.artFor(page.browseId, page.title) { page.appleCatalogue() } ?: appleArt
         }
     }
