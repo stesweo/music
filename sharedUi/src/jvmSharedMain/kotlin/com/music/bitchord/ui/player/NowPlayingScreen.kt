@@ -1472,7 +1472,7 @@ fun NowPlayingScreen(
 
     // Signature Apple Music touch: the sleeve shrinks back while paused.
     val artScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0.86f,
+        targetValue = if (isPlaying || !fullBleedArt) 1f else 0.86f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow,
@@ -2818,13 +2818,14 @@ fun NowPlayingScreen(
                                 if (simpleTheme) {
                                     Modifier.drawWithContent {
                                         drawContent()
-                                        drawRect(Color.Black.copy(alpha = 0.38f))
+                                        drawRect(Color(0xFF1A1A1C).copy(alpha = 0.34f))
                                         drawRect(
                                             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                                                 colorStops = arrayOf(
-                                                    0f to Color.Black,
-                                                    0.56f to Color.Black,
-                                                    0.72f to Color.Transparent,
+                                                    0f to Color.Black.copy(alpha = 0.92f),
+                                                    0.34f to Color.Black.copy(alpha = 0.78f),
+                                                    0.56f to Color.Black.copy(alpha = 0.38f),
+                                                    0.74f to Color.Transparent,
                                                 ),
                                                 startY = 0f,
                                                 endY = size.height,
@@ -3672,7 +3673,7 @@ fun NowPlayingScreen(
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val corner = 24.dp * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }

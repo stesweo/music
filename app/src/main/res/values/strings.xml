@@ -207,6 +207,8 @@
     <string name="widget_open_bitchord">open hertz</string>
     <string name="widget_preview_title">song title</string>
     <string name="widget_preview_artist">artist</string>
+    <string name="widget_card_label">now playing card</string>
+    <string name="widget_card_description">a blurred cover card with the track and playback controls.</string>
     <string name="widget_pill_label">now playing 4×1</string>
     <string name="widget_pill_description">the track with like, shuffle and playback controls, in a single row.</string>
     <string name="widget_preview_pill">song title - artist</string>

@@ -182,8 +182,15 @@ internal object MediaWidgetArt {
      * this hard it has none, so sampling it up is invisible. Null key or a
      * failed cover gives the placeholder gradient, uncached.
      */
-    suspend fun pill(context: Context, artworkUrl: String?, widthPx: Int, heightPx: Int, key: String?): Bitmap {
-        key?.let { peekPill(it, widthPx, heightPx) }?.let { return it }
+    suspend fun pill(
+        context: Context,
+        artworkUrl: String?,
+        widthPx: Int,
+        heightPx: Int,
+        key: String?,
+        radiusPx: Float = heightPx / 2f,
+    ): Bitmap {
+        key?.let { peekPill(it, widthPx, heightPx, radiusPx) }?.let { return it }
         val cover = if (key == null || isCoolingOff(key)) null else loadArtwork(context, artworkUrl, ROW_ART_PX)
         val failed = cover == null && !artworkUrl.isNullOrBlank()
         if (failed && key != null) failures[key] = SystemClock.elapsedRealtime()
@@ -232,17 +239,40 @@ internal object MediaWidgetArt {
 
         // A little of the wallpaper through it too, so the capsule sits on
         // the home screen rather than being pasted over it.
-        val rounded = composed.withRoundedCorners(heightPx / 2f, PILL_ALPHA)
+        val rounded = composed.withRoundedCorners(radiusPx, PILL_ALPHA)
         composed.recycle()
-        if (!failed && key != null) composites.put(pillKey(key, widthPx, heightPx), rounded)
+        if (!failed && key != null) composites.put(pillKey(key, widthPx, heightPx, radiusPx), rounded)
         return rounded
     }
 
     /** [pill]'s result if it has already been drawn. @see peek */
-    fun peekPill(key: String, widthPx: Int, heightPx: Int): Bitmap? =
-        composites[pillKey(key, widthPx, heightPx)]?.takeIf { !it.isRecycled }
+    fun peekPill(key: String, widthPx: Int, heightPx: Int, radiusPx: Float = heightPx / 2f): Bitmap? =
+        composites[pillKey(key, widthPx, heightPx, radiusPx)]?.takeIf { !it.isRecycled }
 
-    private fun pillKey(key: String, widthPx: Int, heightPx: Int) = "pill|$key|$widthPx|$heightPx"
+    private fun pillKey(key: String, widthPx: Int, heightPx: Int, radiusPx: Float) =
+        "pill|$key|$widthPx|$heightPx|${radiusPx.toInt()}"
+
+    /** The cover cut to a [sizePx] square with rounded corners, for the card widget. */
+    suspend fun tile(context: Context, artworkUrl: String?, sizePx: Int, radiusPx: Float, key: String): Bitmap? {
+        peekTile(key, sizePx, radiusPx)?.let { return it }
+        if (isCoolingOff(key)) return null
+        val cover = loadArtwork(context, artworkUrl, sizePx)
+        if (cover == null) {
+            if (!artworkUrl.isNullOrBlank()) failures[key] = SystemClock.elapsedRealtime()
+            return null
+        }
+        val square = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        Canvas(square).fillCentreCropped(cover)
+        val round = square.withRoundedCorners(radiusPx)
+        square.recycle()
+        composites.put(tileKey(key, sizePx, radiusPx), round)
+        return round
+    }
+
+    fun peekTile(key: String, sizePx: Int, radiusPx: Float): Bitmap? =
+        composites[tileKey(key, sizePx, radiusPx)]?.takeIf { !it.isRecycled }
+
+    private fun tileKey(key: String, sizePx: Int, radiusPx: Float) = "tile|$key|$sizePx|${radiusPx.toInt()}"
 
     /** Drops every remembered composite — the last widget has just been removed. */
     fun clear() {
