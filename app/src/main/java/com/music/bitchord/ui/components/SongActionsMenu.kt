@@ -28,7 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.music.bitchord.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -373,7 +373,7 @@ fun SongActionsMenu(
             val coverContext = androidx.compose.ui.platform.LocalContext.current
             val coverScope = androidx.compose.runtime.rememberCoroutineScope()
             ActionRow(SfIcons.Download, "get sharper cover", accent = palette.accent) {
-                android.widget.Toast.makeText(coverContext, "Looking on Spotify…", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(coverContext, "looking on spotify…", android.widget.Toast.LENGTH_SHORT).show()
                 coverScope.launch {
                     val message = com.music.bitchord.data.HqCovers.refreshNow(coverContext, song)
                     android.widget.Toast.makeText(coverContext, message, android.widget.Toast.LENGTH_LONG).show()

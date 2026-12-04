@@ -21,7 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.theme.stableStatusBarInsets
-import androidx.compose.material3.Text
+import com.music.bitchord.ui.components.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

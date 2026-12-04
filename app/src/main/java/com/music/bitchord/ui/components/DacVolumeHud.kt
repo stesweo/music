@@ -34,7 +34,7 @@ import androidx.compose.material3.Icon
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.Text
+import com.music.bitchord.ui.components.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.foundation.layout.Spacer

@@ -190,7 +190,7 @@ object FineVolume {
     fun announce() {
         val context = appContext ?: return
         toast?.cancel()
-        toast = Toast.makeText(context, "Volume ${_percent.value}%", Toast.LENGTH_SHORT).also { it.show() }
+        toast = Toast.makeText(context, "volume ${_percent.value}%", Toast.LENGTH_SHORT).also { it.show() }
     }
 
     private fun recompute() {

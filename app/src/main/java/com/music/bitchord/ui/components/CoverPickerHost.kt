@@ -36,7 +36,7 @@ fun CoverPickerHost() {
         val key = CoverPicker.galleryKey
         CoverPicker.galleryKey = null
         if (key != null && picked != null && !CoverOverrides.set(context, key, picked)) {
-            Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "couldn't use that picture", Toast.LENGTH_SHORT).show()
         }
     }
     // A playlist's cover comes from this device's pictures only: straight to the gallery.
@@ -56,7 +56,7 @@ fun CoverPickerHost() {
                 CoverPicker.request.value = null
                 scope.launch {
                     if (!CoverSearch.apply(context, r.key, url)) {
-                        Toast.makeText(context, "Couldn't use that picture", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "couldn't use that picture", Toast.LENGTH_SHORT).show()
                     }
                 }
             },
