@@ -396,9 +396,11 @@ fun DetailScreen(
         if (!isArtist) {
             page.sections
         } else {
-            page.sections.mapNotNull { shelf ->
+            page.sections.filterNot { it.title.contains("video", ignoreCase = true) }.mapNotNull { shelf ->
                 val kept = shelf.items.filterNot { item ->
                     val id = item.browseId.orEmpty()
+                    // Videos (a video id and no album behind it) are left out too.
+                    item.videoId != null && !id.startsWith("MPRE") ||
                     item.videoId == null && (id.startsWith("VL") || id.startsWith("PL") || id.startsWith("RD") || id.startsWith("OLP"))
                 }
                 if (kept.isEmpty()) null else shelf.copy(items = kept)
@@ -678,8 +680,8 @@ fun DetailScreen(
             // than sitting between the action row and the songs.
             // The artist's counts close it, under the text, so a page whose blurb is
             // empty still gets the section for them.
-            val hasStats = isArtist &&
-                (page.subscriberCountText != null || page.monthlyListenerCount != null)
+            // Subscriber and listener counts are no longer shown on artist pages.
+            val hasStats = false
             // The header holds Apple's logo here, so the ink goes at the foot of the page instead.
             val aboutSignature = if (isArtist && appleArt?.logoUrl != null) signature else null
             val showAbout = (!description.isNullOrBlank() &&
