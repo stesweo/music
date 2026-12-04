@@ -17,8 +17,8 @@ import java.util.Locale
 object LocalExplore {
     const val PREFIX = "local:explore:"
 
-    const val SURPRISE = "Surprise mix"
-    const val NEVER_PLAYED = "Never played"
+    const val SURPRISE = "surprise mix"
+    const val NEVER_PLAYED = "never played"
     const val RARELY_PLAYED = "Rarely played"
     const val FAVOURITE_ARTISTS = "From artists you play"
 

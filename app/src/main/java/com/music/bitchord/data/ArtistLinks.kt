@@ -38,4 +38,23 @@ object ArtistLinks {
             id?.also { prefs?.edit()?.putString(handle, it)?.apply() }
         }.getOrNull()
     }
+
+    /** The channel's own picture, from its page, or null when it can't be read right now. */
+    suspend fun avatarUrl(handle: String): String? = withContext(Dispatchers.IO) {
+        prefs?.getString("$handle.avatar", null)?.let { return@withContext it }
+        runCatching {
+            val request = Request.Builder()
+                .url("https://www.youtube.com/@$handle")
+                .header("Cookie", "CONSENT=YES+1; SOCS=CAI")
+                .header("Accept-Language", "en")
+                .build()
+            val html = Http.client.newCall(request).execute().use { if (it.isSuccessful) it.body?.string() else null }
+                ?: return@runCatching null
+            val raw = Regex("<meta property=\"og:image\" content=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+                ?: return@runCatching null
+            // Ask for a larger rendition than the page's small one.
+            val url = raw.replace(Regex("=s\\d+[^/]*$"), "=s800")
+            url.also { prefs?.edit()?.putString("$handle.avatar", it)?.apply() }
+        }.getOrNull()
+    }
 }

@@ -540,7 +540,7 @@ fun LibraryGridPage(
                 query = query,
                 onQueryChange = { query = it },
                 onSubmit = {},
-                placeholder = "Search ${shelf.title.lowercase()}",
+                placeholder = "search ${shelf.title.lowercase()}",
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
             )
         }

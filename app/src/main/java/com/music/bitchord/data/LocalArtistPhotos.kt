@@ -94,6 +94,9 @@ object LocalArtistPhotos {
             val key = name.fileKey()
             val photo = File(root, "$key.jpg")
             val miss = File(root, "$key.nf")
+            // An artist tied to one YouTube channel has their own picture; one saved
+            // before that (a namesake's, from the search) is replaced once.
+            if (ArtistLinks.handleFor(name) != null && !File(root, "$key.link").isFile) return@filter true
             !(photo.isFile && photo.length() > 0) && !(miss.isFile && now - miss.lastModified() < MISS_TTL_MS)
         }
         if (todo.isEmpty()) return 0
@@ -131,6 +134,21 @@ object LocalArtistPhotos {
 
     /** true = saved, false = no picture to be had, throws on a network error. */
     private suspend fun download(name: String, target: File): Boolean {
+        ArtistLinks.handleFor(name)?.let { handle ->
+            val avatar = ArtistLinks.avatarUrl(handle) ?: throw java.io.IOException("no channel picture for $name")
+            val tmp = File(target.parentFile, target.name + ".tmp")
+            client.newCall(Request.Builder().url(avatar).build()).execute().use { response ->
+                if (!response.isSuccessful) throw java.io.IOException("HTTP ${response.code}")
+                val source = response.body ?: return false
+                tmp.outputStream().use { out -> source.byteStream().copyTo(out) }
+            }
+            if (tmp.length() == 0L || !tmp.renameTo(target)) {
+                tmp.delete()
+                return false
+            }
+            File(target.parentFile, target.name.removeSuffix(".jpg") + ".link").writeText(name)
+            return true
+        }
         val wanted = name.matchKey()
         val hits = SpotifyImages.artists(name)
         // Spotify answers a lookup it couldn't make (token, network) with no hits at all.
