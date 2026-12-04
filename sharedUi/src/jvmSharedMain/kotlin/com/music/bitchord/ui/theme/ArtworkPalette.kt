@@ -129,7 +129,8 @@ fun rememberArtworkPalette(
     } else {
         tween(TINT_FADE_MS)
     }
-    return ArtworkPalette(
+    val oled = LocalOledBlack.current
+    val tinted = ArtworkPalette(
         background = animateColorAsState(target.background, spec, label = "tintBackground").value,
         wash = animateColorAsState(target.wash, spec, label = "tintWash").value,
         elevated = animateColorAsState(target.elevated, spec, label = "tintElevated").value,
@@ -140,7 +141,16 @@ fun rememberArtworkPalette(
         ).value,
         divider = animateColorAsState(target.divider, spec, label = "tintDivider").value,
     )
+    // OLED: every page is black, whatever the sleeve's colours are.
+    return if (oled) {
+        tinted.copy(background = Color.Black, wash = Color.Black, elevated = Color(0xFF151517))
+    } else {
+        tinted
+    }
 }
+
+/** True in the app's OLED theme, where pages stay pure black instead of taking the artwork's tint. */
+val LocalOledBlack = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * Reads top-band relative luminance from the cached palette decode.

@@ -157,7 +157,12 @@ fun BitChordTheme(
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
         },
-        content = content,
+        content = {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.music.bitchord.ui.theme.LocalOledBlack provides oled,
+                content = content,
+            )
+        },
     )
 }
 
