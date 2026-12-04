@@ -223,14 +223,16 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
     val dacLevel by DacVolume.level.collectAsStateWithLifecycle()
     val dvcPercent by FineVolume.percent.collectAsStateWithLifecycle()
     val dvcOn by FineVolume.enabled.collectAsStateWithLifecycle()
-    // Direct volume control gets a panel of its own, on a DAC too; a DAC without it keeps the slim capsule.
-    val panel = dvcOn && (dacLevel != null || FineVolume.active)
+    // Direct volume control uses the slim capsule too, but on the left of the screen and with calmer springs.
+    val dvcMode = dvcOn && (dacLevel != null || FineVolume.active)
+    // The tall panel with the number is retired; kept as a constant so its drawing code stays dormant.
+    val panel = false
     val inPlayerAllowed by FineVolume.panelInPlayer.collectAsStateWithLifecycle()
     val dvcLevel = if (dvcOn && FineVolume.active) dvcPercent / 100f else null
     // The activity's copy and the full player's copy never both show: the player is a window of its own.
     val current = (
         if (inPlayer) {
-            if (panel && inPlayerAllowed) dacLevel ?: dvcLevel else null
+            if (dvcMode && inPlayerAllowed) dacLevel ?: dvcLevel else null
         } else {
             dacLevel ?: dvcLevel
         }
@@ -275,7 +277,7 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
     fun show() {
         if (VolumeHud.suppressed != inPlayer) return
         present = true
-        scope.launch { slide.animateTo(0f, spring(dampingRatio = if (panel) 1f else 0.72f, stiffness = if (panel) 600f else 420f)) }
+        scope.launch { slide.animateTo(0f, spring(dampingRatio = if (dvcMode) 1f else 0.72f, stiffness = if (dvcMode) 600f else 420f)) }
         scheduleHide()
     }
 
@@ -284,8 +286,8 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
         stretchFromTop = direction < 0
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch {
-            stretch.animateTo(if (panel) 1.025f else 1.07f, tween(durationMillis = 90))
-            stretch.animateTo(1f, spring(dampingRatio = if (panel) 0.85f else 0.42f, stiffness = 380f))
+            stretch.animateTo(if (dvcMode) 1.025f else 1.07f, tween(durationMillis = 90))
+            stretch.animateTo(1f, spring(dampingRatio = if (dvcMode) 0.85f else 0.42f, stiffness = 380f))
         }
     }
 
@@ -306,21 +308,21 @@ fun DacVolumeHud(hazeState: HazeState, inPlayer: Boolean = false) {
     Box(Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .align(if (panel) Alignment.TopStart else Alignment.TopEnd)
+                .align(if (dvcMode) Alignment.TopStart else Alignment.TopEnd)
                 // Level with a phone's volume keys, about a fifth of the way down.
                 .padding(
                     top = screenHeight * 0.2f,
-                    start = if (panel) EDGE_GAP else 0.dp,
-                    end = if (panel) 0.dp else EDGE_GAP,
+                    start = if (dvcMode) EDGE_GAP else 0.dp,
+                    end = if (dvcMode) 0.dp else EDGE_GAP,
                 )
                 .height(hudHeight)
                 .width(PANEL_WIDTH),
-            contentAlignment = if (panel) Alignment.CenterStart else Alignment.CenterEnd,
+            contentAlignment = if (dvcMode) Alignment.CenterStart else Alignment.CenterEnd,
         ) {
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        translationX = slide.value * offscreenPx * (if (panel) -1f else 1f)
+                        translationX = slide.value * offscreenPx * (if (dvcMode) -1f else 1f)
                         alpha = 1f - slide.value
                         scaleY = stretch.value
                         // Thinner as it stretches, as rubber does.
