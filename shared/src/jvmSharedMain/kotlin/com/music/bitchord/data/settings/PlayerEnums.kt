@@ -32,11 +32,11 @@ enum class PlayerTheme {
     /** The artwork's own colours hung off its bottom edge, as a mesh. */
     DEFAULT,
 
+    /** The cover blurred across the top of the screen, fading into black. */
+    SIMPLE,
+
     /** Pure black behind everything: easy on the battery on an OLED screen. */
     BLACK,
-
-    /** The cover blurred across the whole screen, as the lyrics and queue are. */
-    SIMPLE,
 }
 
 /** The surface that was last open inside the expanded player. */

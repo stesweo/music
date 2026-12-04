@@ -128,7 +128,7 @@ enum class DownloadQuality(
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+    SYSTEM("System"), DARK("Dark"), OLED("OLED")
 }
 
 /**
@@ -662,6 +662,13 @@ object AppSettings {
      */
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
 
+    /** What the player draws: the black theme whenever the app theme is OLED. */
+    val effectivePlayerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
+
+    private fun updateEffectivePlayerTheme() {
+        effectivePlayerTheme.value = if (themeMode.value == ThemeMode.OLED) PlayerTheme.BLACK else playerTheme.value
+    }
+
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
 
@@ -1171,6 +1178,7 @@ object AppSettings {
         }.getOrElse {
             PlayerTheme.DEFAULT
         }
+        updateEffectivePlayerTheme()
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -1534,6 +1542,7 @@ object AppSettings {
     fun setThemeMode(value: ThemeMode) {
         themeMode.value = value
         prefs.edit().putString(KEY_THEME, value.name).apply()
+        updateEffectivePlayerTheme()
     }
 
     fun setAppFont(value: AppFont) {
@@ -1862,6 +1871,7 @@ object AppSettings {
     fun setPlayerTheme(value: PlayerTheme) {
         playerTheme.value = value
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
+        updateEffectivePlayerTheme()
     }
 
     fun setLastPlayerScreen(value: LastPlayerScreen) {

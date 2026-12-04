@@ -452,6 +452,7 @@
     <string name="system">system</string>
     <string name="light">light</string>
     <string name="dark">dark</string>
+    <string name="oled">oled</string>
     <string name="full_screen_cover_art_subtitle">runs the cover to the edges of the player instead of a square sleeve</string>
     <string name="full_screen_detail_cover">full-screen album/playlist cover</string>
     <string name="full_screen_detail_cover_subtitle">runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
