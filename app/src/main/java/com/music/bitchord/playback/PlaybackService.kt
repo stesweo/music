@@ -8799,9 +8799,28 @@ class PlaybackService : MediaLibraryService() {
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 updateLyricSubtitle()
-                delay(500L)
+                delay(nextLyricTickDelayMs())
             }
         }
+    }
+
+    /**
+     * How long until the subtitle can next change.
+     *
+     * The ticker used to wake every 500ms for the whole of a song, screen on or
+     * off, to find out nothing had changed. A line only changes when the
+     * position reaches the next line's time, so sleep until then (never past
+     * 2s, so a seek is picked up promptly, and never under 150ms). Without
+     * synced lyrics the subtitle is the artist and cannot change by itself, so
+     * 2s is plenty. Same text shown at the same moments; fewer wake-ups.
+     */
+    private fun nextLyricTickDelayMs(): Long {
+        val lines = serviceLyrics
+        if (lines.isNullOrEmpty() || !AppSettings.syncedLyrics.value) return 2_000L
+        val pos = crossfade?.loopPositionMs() ?: player?.currentPosition ?: return 500L
+        val next = lines.firstOrNull { it.timeMs > pos } ?: return 2_000L
+        val speed = (player?.playbackParameters?.speed ?: 1f).coerceAtLeast(0.25f)
+        return ((next.timeMs - pos) / speed).toLong().coerceIn(150L, 2_000L)
     }
 
     private fun stopLyricsTicker() {
