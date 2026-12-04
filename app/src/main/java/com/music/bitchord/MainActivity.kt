@@ -988,7 +988,9 @@ private fun BitChordApp(
     // order never imposes itself on another, and every page keeps its own
     // across visits.
     val detailSongSorts by AppSettings.detailSongSorts.collectAsStateWithLifecycle()
-    val songSort = topDetail?.browseId?.let { detailSongSorts[it] } ?: SongSort.DEFAULT
+    // Playlists open newest-added first until the user picks another order.
+    val songSort = topDetail?.browseId?.let { detailSongSorts[it] }
+        ?: if (topDetail?.type == BrowseType.PLAYLIST) SongSort.DATE_ADDED_DESC else SongSort.DEFAULT
     var songSortMenuOpen by remember { mutableStateOf(false) }
     // A device folder's equivalents — its sort and whether it is a grid —
     // kept apart for Downloads and shared by every other folder, as they

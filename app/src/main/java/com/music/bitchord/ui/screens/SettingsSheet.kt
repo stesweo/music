@@ -721,7 +721,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Direct volume control",
-                    subtitle = "Volume in 1% steps, in step with the system volume.",
+                    subtitle = "volume in 1% steps, in step with the system volume.",
                     trailing = {
                         IosSwitch(
                             checked = dvc,
@@ -736,7 +736,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Volume panel in player",
-                    subtitle = "Show the volume panel over the full player.",
+                    subtitle = "show the volume panel over the full player.",
                     trailing = {
                         IosSwitch(
                             checked = inPlayer,
@@ -751,7 +751,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Cubic perceptual taper",
-                    subtitle = "A volume curve that follows how the ear hears loudness.",
+                    subtitle = "a volume curve that follows how the ear hears loudness.",
                     trailing = {
                         IosSwitch(
                             checked = cubic,
@@ -770,23 +770,9 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VolumeUp,
                     title = "Maximum device volume",
-                    subtitle = "The loudest DVC can go, for your hearing.",
+                    subtitle = "the loudest dvc can go, for your hearing.",
                     value = "$ceiling%",
                     onClick = { next() },
-                )
-            }
-            row("Liked songs backup", "backup", "liked", "reinstall", "restore", "folder") {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val folder by com.music.bitchord.data.LikedBackup.folder.collectAsStateWithLifecycle()
-                val picker = androidx.activity.compose.rememberLauncherForActivityResult(
-                    androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
-                ) { tree -> if (tree != null) com.music.bitchord.data.LikedBackup.choose(context, tree) }
-                SettingsRow(
-                    icon = SfIcons.Download,
-                    title = "Liked songs backup",
-                    subtitle = "Saved in Music/BitChord; tap to also pick a folder.",
-                    value = if (folder.isEmpty()) "On" else "On + folder",
-                    onClick = { picker.launch(null) },
                 )
             }
             val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
@@ -1242,6 +1228,20 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.LOCAL_MUSIC)) SearchableSettingsGroup(search, header = stringResource(R.string.local_music)) {
+            row("liked songs backup", "backup", "liked", "reinstall", "restore", "folder") {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val folder by com.music.bitchord.data.LikedBackup.folder.collectAsStateWithLifecycle()
+                val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+                ) { tree -> if (tree != null) com.music.bitchord.data.LikedBackup.choose(context, tree) }
+                SettingsRow(
+                    icon = SfIcons.Download,
+                    title = "liked songs backup",
+                    subtitle = "saved in Music/; tap to also pick a folder.",
+                    value = if (folder.isEmpty()) "On" else "On + folder",
+                    onClick = { picker.launch(null) },
+                )
+            }
             val localMusicFolderTitle = stringResource(R.string.local_music_folder)
             row(localMusicFolderTitle, "folder", "offline", "files") {
                 SettingsRow(
