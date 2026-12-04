@@ -90,12 +90,14 @@ class MediaWidgetCard : AppWidgetProvider() {
             val snapshot = MediaWidgetSnapshot.load(context)
             val key = snapshot.artworkUrl
             val resources = context.resources
-            val discPx = resources.getDimensionPixelSize(R.dimen.widget_card_art)
             val radiusPx = 28f * resources.displayMetrics.density
-            val tileRadius = 16f * resources.displayMetrics.density
+            val tileRadius = 22f * resources.displayMetrics.density
             for (id in ids) {
                 val (widthPx, heightPx) = sizePx(context, manager, id)
-                val cachedDisc = key?.let { MediaWidgetArt.peekTile(it, discPx, tileRadius) }
+                val d = resources.displayMetrics.density
+                val tileW = (widthPx - 28 * d).roundToInt().coerceAtLeast(1)
+                val tileH = (heightPx - 160 * d).roundToInt().coerceAtLeast(1)
+                val cachedDisc = key?.let { MediaWidgetArt.peekTile(it, tileW, tileH, tileRadius) }
                 val cachedBody = key?.let { MediaWidgetArt.peekPill(it, widthPx, heightPx, radiusPx) }
                 if (cachedDisc == null || cachedBody == null) {
                     // With what this widget last drew, not with nothing: a
@@ -104,7 +106,7 @@ class MediaWidgetCard : AppWidgetProvider() {
                 }
                 val drawn = withTimeoutOrNull(RENDER_TIMEOUT_MS) {
                     val disc = cachedDisc ?: key?.let {
-                        MediaWidgetArt.tile(context, snapshot.artworkUrl, discPx, tileRadius, it)
+                        MediaWidgetArt.tile(context, snapshot.artworkUrl, tileW, tileH, tileRadius, it)
                     }
                     disc to (cachedBody ?: MediaWidgetArt.pill(context, snapshot.artworkUrl, widthPx, heightPx, key, radiusPx))
                 } ?: continue

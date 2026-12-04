@@ -252,27 +252,28 @@ internal object MediaWidgetArt {
     private fun pillKey(key: String, widthPx: Int, heightPx: Int, radiusPx: Float) =
         "pill|$key|$widthPx|$heightPx|${radiusPx.toInt()}"
 
-    /** The cover cut to a [sizePx] square with rounded corners, for the card widget. */
-    suspend fun tile(context: Context, artworkUrl: String?, sizePx: Int, radiusPx: Float, key: String): Bitmap? {
-        peekTile(key, sizePx, radiusPx)?.let { return it }
+    /** The cover cut to a [widthPx] x [heightPx] rounded rectangle, for the card widget. */
+    suspend fun tile(context: Context, artworkUrl: String?, widthPx: Int, heightPx: Int, radiusPx: Float, key: String): Bitmap? {
+        peekTile(key, widthPx, heightPx, radiusPx)?.let { return it }
         if (isCoolingOff(key)) return null
-        val cover = loadArtwork(context, artworkUrl, sizePx)
+        val cover = loadArtwork(context, artworkUrl, maxOf(widthPx, heightPx))
         if (cover == null) {
             if (!artworkUrl.isNullOrBlank()) failures[key] = SystemClock.elapsedRealtime()
             return null
         }
-        val square = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        Canvas(square).fillCentreCropped(cover)
-        val round = square.withRoundedCorners(radiusPx)
-        square.recycle()
-        composites.put(tileKey(key, sizePx, radiusPx), round)
+        val rect = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        Canvas(rect).fillCentreCropped(cover)
+        val round = rect.withRoundedCorners(radiusPx)
+        rect.recycle()
+        composites.put(tileKey(key, widthPx, heightPx, radiusPx), round)
         return round
     }
 
-    fun peekTile(key: String, sizePx: Int, radiusPx: Float): Bitmap? =
-        composites[tileKey(key, sizePx, radiusPx)]?.takeIf { !it.isRecycled }
+    fun peekTile(key: String, widthPx: Int, heightPx: Int, radiusPx: Float): Bitmap? =
+        composites[tileKey(key, widthPx, heightPx, radiusPx)]?.takeIf { !it.isRecycled }
 
-    private fun tileKey(key: String, sizePx: Int, radiusPx: Float) = "tile|$key|$sizePx|${radiusPx.toInt()}"
+    private fun tileKey(key: String, widthPx: Int, heightPx: Int, radiusPx: Float) =
+        "tile|$key|$widthPx|$heightPx|${radiusPx.toInt()}"
 
     /** Drops every remembered composite — the last widget has just been removed. */
     fun clear() {

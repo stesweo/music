@@ -2818,14 +2818,14 @@ fun NowPlayingScreen(
                                 if (simpleTheme) {
                                     Modifier.drawWithContent {
                                         drawContent()
-                                        drawRect(Color(0xFF1A1A1C).copy(alpha = 0.34f))
+                                        drawRect(Color.Black.copy(alpha = 0.10f))
                                         drawRect(
                                             brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                                                 colorStops = arrayOf(
-                                                    0f to Color.Black.copy(alpha = 0.92f),
-                                                    0.34f to Color.Black.copy(alpha = 0.78f),
-                                                    0.56f to Color.Black.copy(alpha = 0.38f),
-                                                    0.74f to Color.Transparent,
+                                                    0f to Color.Black,
+                                                    0.45f to Color.Black.copy(alpha = 0.92f),
+                                                    0.68f to Color.Black.copy(alpha = 0.55f),
+                                                    0.86f to Color.Transparent,
                                                 ),
                                                 startY = 0f,
                                                 endY = size.height,
