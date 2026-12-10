@@ -1100,7 +1100,7 @@ private fun BitChordApp(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
             thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
-                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.songs),
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -1118,7 +1118,7 @@ private fun BitChordApp(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
             thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
-                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.songs),
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -3645,7 +3645,10 @@ private fun BitChordApp(
                                 } else {
                                     null
                                 },
-                                songSort = songSort,
+                                // This page's own order, not the top page's: while it slides away the
+                                // top page is another, and its default would flash through the exit.
+                                songSort = detailSongSorts[page.browseId]
+                                    ?: if (page.type == BrowseType.PLAYLIST) SongSort.DATE_ADDED_DESC else SongSort.DEFAULT,
                                 folder = folder,
                                 contentPadding = listPadding,
                                 reorder = if (reordering != null) {
@@ -5473,7 +5476,7 @@ private fun BitChordApp(
                             playlist.songs.size,
                             playlist.songs.size,
                         ),
-                        thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                        thumbnailUrl = com.music.bitchord.data.PlaylistCollage.cover(playlist.songs)
                             .takeUnless { playlist.isLiked },
                     )
                 }

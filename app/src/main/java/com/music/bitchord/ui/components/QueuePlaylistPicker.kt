@@ -71,7 +71,7 @@ fun QueuePlaylistPicker(
                     subtitle = context.resources.getQuantityString(
                         R.plurals.song_count_plural, playlist.songs.size, playlist.songs.size,
                     ),
-                    thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                    thumbnailUrl = com.music.bitchord.data.PlaylistCollage.cover(playlist.songs)
                         .takeUnless { playlist.isLiked },
                 )
             }
