@@ -1078,17 +1078,18 @@ private fun BitChordApp(
         if (searchTerm.isEmpty()) emptyList()
         else LocalGroups.artistsOf("local:all", localLibrarySongs).filter { it.title.contains(searchTerm, ignoreCase = true) }
     }
-    val libraryAlbumHits = remember(localLibrarySongs, searchTerm) {
+    val libraryAlbumHits = remember(localLibrarySongs, searchTerm, artistPhotoVersion) {
         if (searchTerm.isEmpty()) emptyList()
         else LocalGroups.albumsOf("local:all", localLibrarySongs, emptyList()).filter {
             it.title.contains(searchTerm, ignoreCase = true) || it.subtitle.contains(searchTerm, ignoreCase = true)
         }
     }
-    val libraryFolderGroups = remember(localLibrarySongs) {
+    // Keyed on the picture version too: a collage picked for a folder or album changes its cover.
+    val libraryFolderGroups = remember(localLibrarySongs, artistPhotoVersion) {
         LocalGroups.foldersOf("local:all", localLibrarySongs)
     }
     // The Library's Albums and Artists pages: every album and artist in the files on this device.
-    val libraryAllAlbums = remember(localLibrarySongs) {
+    val libraryAllAlbums = remember(localLibrarySongs, artistPhotoVersion) {
         LocalGroups.albumsOf("local:all", localLibrarySongs, emptyList())
     }
     val libraryAllArtists = remember(localLibrarySongs, artistPhotoVersion, localMusicSort) {
