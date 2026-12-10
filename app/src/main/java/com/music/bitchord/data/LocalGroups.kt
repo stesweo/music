@@ -167,11 +167,19 @@ object LocalGroups {
      * none exists) the page opens on a placeholder, as a track's sleeve is not
      * a picture of whoever made it.
      */
-    fun artistsOf(folderId: String, songs: List<Song>): List<LocalGroup> =
+    fun artistsOf(folderId: String, songs: List<Song>, sort: LocalMusicSort = LocalMusicSort.TITLE_ASC): List<LocalGroup> =
         songs.flatMap { song -> artistNames(song).map { name -> name to song } }
             .groupBy({ it.first }, { it.second })
             .map { (name, group) -> artist(folderId, name, group.distinctBy { it.videoId }) }
-            .sortedBy { it.title.lowercase(Locale.ROOT) }
+            .let { artists ->
+                if (sort == LocalMusicSort.SONG_COUNT) {
+                    artists.sortedWith(
+                        compareByDescending<LocalGroup> { it.songs.size }.thenBy { it.title.lowercase(Locale.ROOT) },
+                    )
+                } else {
+                    artists.sortedBy { it.title.lowercase(Locale.ROOT) }
+                }
+            }
 
     private val ARTIST_SEPARATORS = Regex(
         """\s*(?:,|;|\s&\s|\s(?:feat\.?|ft\.?|featuring|with|x)\s)\s*""",
@@ -349,6 +357,7 @@ fun List<Song>.sortedForLibrary(order: LocalMusicSort): List<Song> = when (order
         compareByDescending<Song> { it.localDateAddedSeconds ?: Long.MIN_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },
     )
+    LocalMusicSort.SONG_COUNT -> sortedByTitle()
     LocalMusicSort.DATE_MODIFIED -> sortedWith(
         compareByDescending<Song> { it.localDateModifiedSeconds ?: Long.MIN_VALUE }
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title },

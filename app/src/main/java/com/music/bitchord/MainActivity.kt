@@ -1091,8 +1091,8 @@ private fun BitChordApp(
     val libraryAllAlbums = remember(localLibrarySongs) {
         LocalGroups.albumsOf("local:all", localLibrarySongs, emptyList())
     }
-    val libraryAllArtists = remember(localLibrarySongs, artistPhotoVersion) {
-        LocalGroups.artistsOf("local:all", localLibrarySongs)
+    val libraryAllArtists = remember(localLibrarySongs, artistPhotoVersion, localMusicSort) {
+        LocalGroups.artistsOf("local:all", localLibrarySongs, localMusicSort)
     }
     // Liked songs stays on top; the rest, newest first.
     val devicePlaylistItems = (offlinePlaylists.filter { it.isLiked } + offlinePlaylists.filterNot { it.isLiked }.asReversed()).map { playlist ->
@@ -1100,7 +1100,7 @@ private fun BitChordApp(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
             thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
-                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.songs),
+                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.browseId, playlist.songs),
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -1118,7 +1118,7 @@ private fun BitChordApp(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
             thumbnailUrl = com.music.bitchord.data.CoverOverrides.playlistCover(playlist.browseId)
-                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.songs),
+                ?: com.music.bitchord.data.PlaylistCollage.cover(playlist.browseId, playlist.songs),
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -2288,6 +2288,7 @@ private fun BitChordApp(
      */
     var downloadPendingFrom by remember { mutableStateOf<DownloadTarget?>(null) }
     com.music.bitchord.ui.components.CoverPickerHost()
+    com.music.bitchord.ui.components.CollagePickerHost()
     val notifyPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* Refusing costs the progress notification, not the download. */ }
@@ -5476,7 +5477,7 @@ private fun BitChordApp(
                             playlist.songs.size,
                             playlist.songs.size,
                         ),
-                        thumbnailUrl = com.music.bitchord.data.PlaylistCollage.cover(playlist.songs)
+                        thumbnailUrl = com.music.bitchord.data.PlaylistCollage.cover(playlist.browseId, playlist.songs)
                             .takeUnless { playlist.isLiked },
                     )
                 }
@@ -5613,16 +5614,28 @@ private fun BitChordApp(
                     browseMenuOrigin = null
                 },
                 startRenaming = browseRenameInSheet,
+                changeCoverLabel = if (coverKey?.startsWith("artist:") == true) "change cover" else "choose cover art",
                 onChangeCover = coverKey?.let { key ->
                     {
                         browseActions = null
-                        com.music.bitchord.ui.components.CoverPicker.open(key, target.title)
+                        if (key.startsWith("artist:")) {
+                            com.music.bitchord.ui.components.CoverPicker.open(key, target.title)
+                        } else {
+                            // A playlist's cover is four of its own sleeves, picked from its songs.
+                            withBrowseSongs(target) { songs ->
+                                com.music.bitchord.ui.components.CollagePicker.open(target.browseId.orEmpty(), target.title, songs)
+                            }
+                        }
                     }
                 },
-                onResetCover = coverKey?.takeIf { com.music.bitchord.data.CoverOverrides.hasCover(it) }?.let { key ->
+                onResetCover = coverKey?.takeIf {
+                    com.music.bitchord.data.CoverOverrides.hasCover(it) ||
+                        com.music.bitchord.data.PlaylistCollage.picked(target.browseId.orEmpty()).isNotEmpty()
+                }?.let { key ->
                     {
                         browseActions = null
                         com.music.bitchord.data.CoverOverrides.clear(context, key)
+                        com.music.bitchord.data.PlaylistCollage.setPicks(target.browseId.orEmpty(), emptyList())
                     }
                 },
                 onPlayNext = act(playSongsNext),

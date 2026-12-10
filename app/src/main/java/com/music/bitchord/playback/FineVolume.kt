@@ -96,13 +96,20 @@ object FineVolume {
      * untouched, so DVC stands aside completely while it is on.
      */
     val active: Boolean
-        get() = _enabled.value && !bitPerfect()
+        get() = _enabled.value && (!bitPerfect() || deviceVolumeOnly())
 
     /** The linear gain the audio chain applies. Read on the audio thread. */
     val gain: Float
-        get() = if (active) minOf(1f, curve / deviceLinear.coerceAtLeast(0.00001f)) else 1f
+        get() = if (_enabled.value && !bitPerfect()) minOf(1f, curve / deviceLinear.coerceAtLeast(0.00001f)) else 1f
 
     private fun bitPerfect(): Boolean = AppSettings.bitPerfectMode.value != BitPerfectMode.OFF
+
+    /**
+     * Android's own bit-perfect mixer for a USB DAC: the samples must stay untouched, so
+     * no gain is applied, but the device volume still reaches the DAC. DVC then drives
+     * that device volume alone, in the device's own steps.
+     */
+    private fun deviceVolumeOnly(): Boolean = AppSettings.bitPerfectMode.value == BitPerfectMode.USB_ANDROID
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -136,7 +143,7 @@ object FineVolume {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             AppSettings.bitPerfectMode.drop(1).distinctUntilChanged().collect {
                 if (!_enabled.value) return@collect
-                if (bitPerfect()) handBack() else mirror()
+                if (!bitPerfect() || deviceVolumeOnly()) mirror() else handBack()
             }
         }
     }
@@ -153,7 +160,7 @@ object FineVolume {
             attach()
         } else {
             detach()
-            if (!bitPerfect()) handBack()
+            if (!bitPerfect() || deviceVolumeOnly()) handBack()
             _enabled.value = false
             deviceLinear = 1f
         }
@@ -202,7 +209,7 @@ object FineVolume {
 
     /** Moves the device volume to the DVC level: the same percent, never below the first step unless silent. */
     private fun mirror() {
-        if (bitPerfect()) return
+        if (bitPerfect() && !deviceVolumeOnly()) return
         val audio = audio() ?: return
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val percent = _percent.value

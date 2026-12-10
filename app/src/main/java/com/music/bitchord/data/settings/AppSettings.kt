@@ -159,6 +159,9 @@ enum class LocalMusicSort {
     TITLE_DESC,
     DATE_ADDED,
     DATE_MODIFIED,
+
+    /** Artists with the most songs first; on any other list it reads as by title. */
+    SONG_COUNT,
 }
 
 /**
@@ -1186,7 +1189,6 @@ object AppSettings {
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         dimIdlePlayer.value = prefs.getBoolean(KEY_DIM_IDLE_PLAYER, true)
-        offlineForLocal.value = prefs.getBoolean(KEY_OFFLINE_FOR_LOCAL, false)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
             PlayerTheme.valueOf(prefs.getString(KEY_PLAYER_THEME, null).orEmpty())
