@@ -893,7 +893,7 @@
     <string name="sort_date_added">date added (newest first)</string>
     <string name="sort_date_added_oldest">date added (oldest first)</string>
     <string name="sort_date_added_toggle">date added</string>
-    <string name="sort_song_count">number of songs (artists)</string>
+    <string name="sort_song_count">most songs first</string>
     <string name="sort_date_modified">date modified (newest first)</string>
     <string name="sort_default">default order</string>
     <string name="sort_track_number">track number</string>

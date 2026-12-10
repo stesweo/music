@@ -309,7 +309,7 @@ object LocalGroups {
         browseId = pageId(GENRE, folderId, name),
         title = name,
         subtitle = "",
-        thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
+        thumbnailUrl = PlaylistCollage.cover(pageId(GENRE, folderId, name), songs),
         type = BrowseType.PLAYLIST,
         songs = songs.sortedByTitle(),
     )
@@ -318,7 +318,7 @@ object LocalGroups {
         browseId = directoryPageId(folderId, path),
         title = path.substringAfterLast('/').ifBlank { path },
         subtitle = path.substringBeforeLast('/', "").readablePath(),
-        thumbnailUrl = songs.firstNotNullOfOrNull { it.thumbnailUrl },
+        thumbnailUrl = PlaylistCollage.cover(directoryPageId(folderId, path), songs),
         type = BrowseType.PLAYLIST,
         songs = songs.sortedByTitle(),
     )

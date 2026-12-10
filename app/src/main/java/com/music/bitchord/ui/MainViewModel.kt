@@ -1584,6 +1584,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Pictures saved by an earlier run show from the first frame.
         com.music.bitchord.data.LocalArtistPhotos.init(getApplication())
         com.music.bitchord.data.CoverOverrides.init(getApplication())
+        com.music.bitchord.data.PlaylistCollage.onChanged = { id ->
+            _detailStack.value = _detailStack.value.map { page ->
+                if (page.browseId == id) {
+                    page.copy(
+                        thumbnailUrl = com.music.bitchord.data.PlaylistCollage.cover(
+                            id,
+                            (page.songs as? UiState.Success)?.data.orEmpty(),
+                        ),
+                    )
+                } else page
+            }
+        }
         Connectivity.start(getApplication())
         startSearchPipeline()
         startSuggestPipeline()

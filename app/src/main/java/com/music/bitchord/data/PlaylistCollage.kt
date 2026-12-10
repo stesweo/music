@@ -39,6 +39,9 @@ object PlaylistCollage {
     private val version = mutableIntStateOf(0)
     private var picks: Map<String, List<String>> = emptyMap()
 
+    /** Set by the view model: lets an open page swap its header cover when the collage changes. */
+    var onChanged: ((String) -> Unit)? = null
+
     fun init(context: Context) {
         app = context.applicationContext
         val raw = app!!.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("picks", null) ?: return
@@ -67,6 +70,7 @@ object PlaylistCollage {
         version.intValue += 1
         // The same nudge a new artist photo gives, which the lists and pages already rebuild on.
         LocalArtistPhotos.notifyChanged()
+        onChanged?.invoke(browseId)
     }
 
     /** The cover for [browseId]: the chosen collage, else the first song's sleeve. */
@@ -89,6 +93,7 @@ object PlaylistCollage {
                     if (build(context, urls, file)) {
                         version.intValue += 1
                         LocalArtistPhotos.notifyChanged()
+                        onChanged?.invoke(browseId)
                     }
                 } finally {
                     building.remove(key)

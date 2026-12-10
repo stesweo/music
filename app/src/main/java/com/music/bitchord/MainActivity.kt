@@ -2351,31 +2351,30 @@ private fun BitChordApp(
     // card opens the same way from either.
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
-            (libraryAllArtists + libraryAllAlbums).firstOrNull { it.browseId == id }?.let { group ->
-                viewModel.openLocalGroup(group)
-                return@let
-            }
-            libraryFolderGroups.firstOrNull { it.browseId == id }?.let { folder ->
-                viewModel.openLocalGroup(folder)
-                return@let
-            }
-            if (id == SPOTIFY_BROWSE_ID) {
+            // A device artist, album or folder opens as its own page and nothing else:
+            // falling through to the generic open as well stacked a second copy of it,
+            // which is why back took two presses to leave.
+            val deviceGroup = (libraryAllArtists + libraryAllAlbums).firstOrNull { it.browseId == id }
+                ?: libraryFolderGroups.firstOrNull { it.browseId == id }
+            if (deviceGroup != null) {
+                viewModel.openLocalGroup(deviceGroup)
+            } else if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
-                return@let
+            } else {
+                if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
+                    mediaPermissionLauncher.launch(mediaPermission)
+                }
+                // Opened from a shelf's "Show all" page, it stacks over the grid
+                // exactly as one opened from the Library tab stacks over that, so
+                // back from the release lands on the grid rather than skipping
+                // past it.
+                viewModel.openDetail(
+                    browseId = id,
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    thumbnailUrl = item.thumbnailUrl,
+                )
             }
-            if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
-                mediaPermissionLauncher.launch(mediaPermission)
-            }
-            // Opened from a shelf's "Show all" page, it stacks over the grid
-            // exactly as one opened from the Library tab stacks over that, so
-            // back from the release lands on the grid rather than skipping
-            // past it.
-            viewModel.openDetail(
-                browseId = id,
-                title = item.title,
-                subtitle = item.subtitle,
-                thumbnailUrl = item.thumbnailUrl,
-            )
         }
     }
     // Takes a list so a single tap on an album/playlist header can queue the

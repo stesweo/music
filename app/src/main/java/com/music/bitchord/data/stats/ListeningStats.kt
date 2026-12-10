@@ -292,6 +292,7 @@ object ListeningStats {
                 if (file.delete() && temporary.renameTo(file)) Unit else temporary.delete()
             }
             version++
+            StatsBackup.schedule()
         }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
     }
 
