@@ -114,6 +114,7 @@ object HqCovers {
             // Background fetching waits while the phone is saving power.
             val power = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
             if (power?.isPowerSaveMode == true) break
+            if (com.music.bitchord.data.settings.AppSettings.offlineFor(song)) continue
             val id = idOf(song.localUri) ?: continue
             if (id in checked || id in ids) continue
             val ok = runCatching { fetchIfBlurry(context, song, id) }.getOrNull() ?: continue // null: try again later

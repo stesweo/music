@@ -648,6 +648,19 @@ object AppSettings {
     /** Shows the track's total duration at the end of the player scrubber. */
     val showTotalDuration = MutableStateFlow(false)
 
+    /** Dim the player to near-black after 20 s without a touch while music plays. */
+    val dimIdlePlayer = MutableStateFlow(true)
+
+    /** True while the player is dimmed and idle; the activity then asks for a slower screen. */
+    val playerIdle = MutableStateFlow(false)
+
+    /** Local files play without any online lookup: no lyrics, no cover upgrades, no year search. */
+    val offlineForLocal = MutableStateFlow(false)
+
+    /** True when [song] is a file on the device and the offline-for-local switch is on. */
+    fun offlineFor(song: com.music.bitchord.data.model.Song?): Boolean =
+        offlineForLocal.value && song?.localUri != null
+
     /**
      * What the main player stands on below the artwork.
      *
@@ -1172,6 +1185,8 @@ object AppSettings {
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
+        dimIdlePlayer.value = prefs.getBoolean(KEY_DIM_IDLE_PLAYER, true)
+        offlineForLocal.value = prefs.getBoolean(KEY_OFFLINE_FOR_LOCAL, false)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
             PlayerTheme.valueOf(prefs.getString(KEY_PLAYER_THEME, null).orEmpty())
@@ -1863,6 +1878,16 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, value).apply()
     }
 
+    fun setDimIdlePlayer(value: Boolean) {
+        dimIdlePlayer.value = value
+        prefs.edit().putBoolean(KEY_DIM_IDLE_PLAYER, value).apply()
+    }
+
+    fun setOfflineForLocal(value: Boolean) {
+        offlineForLocal.value = value
+        prefs.edit().putBoolean(KEY_OFFLINE_FOR_LOCAL, value).apply()
+    }
+
     fun setShowTotalDuration(value: Boolean) {
         showTotalDuration.value = value
         prefs.edit().putBoolean(KEY_SHOW_TOTAL_DURATION, value).apply()
@@ -2492,6 +2517,8 @@ object AppSettings {
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
+    private const val KEY_DIM_IDLE_PLAYER = "dim_idle_player"
+    private const val KEY_OFFLINE_FOR_LOCAL = "offline_for_local"
     private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"

@@ -2266,6 +2266,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun loopMixLyrics(item: MediaItem, durationMs: Long): List<LyricLine>? {
         if (!AppSettings.syncedLyrics.value) return null
         val song = item.toSong()
+        if (AppSettings.offlineFor(song)) return song.localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }?.takeIf(EmbeddedLyrics::isSynced)?.lines
         return kotlinx.coroutines.withTimeoutOrNull(LOOP_MIX_LYRICS_TIMEOUT_MS) {
             // Only timed lines say when a loop is sung; the file's plain words can't.
             song.localUri?.let { EmbeddedLyrics.forUri(this@PlaybackService, it) }

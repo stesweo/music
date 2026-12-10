@@ -2705,12 +2705,15 @@ fun NowPlayingScreen(
                 )
             }
         } else {
+            val dimIdlePlayer by PlayerSettings.dimIdlePlayer.collectAsStateWithLifecycle()
+            val idleDim = rememberIdleDim(dimIdlePlayer, isPlaying)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { playerBounds = it }
                     .then(dockHost)
-                    .background(Color.Black),
+                    .background(Color.Black)
+                    .idleDim(idleDim),
             ) {
                 // Three themes, one rule between them: a full-screen Spotify Canvas
                 // is its own backdrop until a panel opens.

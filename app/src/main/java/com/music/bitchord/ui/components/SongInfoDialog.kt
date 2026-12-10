@@ -58,6 +58,10 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     // The year the source didn't give: looked up online once, then kept on the device.
     val fetchedYear by produceState<String?>(OnlineMetadata.stored(song)?.year, song) {
         if (value != null) return@produceState
+        if (com.music.bitchord.data.settings.AppSettings.offlineFor(song)) {
+            value = OnlineMetadata.stored(song)?.year
+            return@produceState
+        }
         value = runCatching {
             OnlineMetadata.stored(song)?.year ?: OnlineMetadata.fetch(song)?.also { OnlineMetadata.save(song, it) }?.year
         }.getOrNull()

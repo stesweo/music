@@ -1042,6 +1042,21 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
                 )
             }
+            row("dim idle player", "dim", "idle", "battery", "oled", "screen") {
+                val on by com.music.bitchord.data.settings.AppSettings.dimIdlePlayer.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = "dim idle player",
+                    subtitle = "goes near-black and slows the screen after 20 s without a touch.",
+                    trailing = {
+                        IosSwitch(
+                            checked = on,
+                            onCheckedChange = com.music.bitchord.data.settings.AppSettings::setDimIdlePlayer,
+                        )
+                    },
+                    onClick = { com.music.bitchord.data.settings.AppSettings.setDimIdlePlayer(!on) },
+                )
+            }
             val playerThemeTitle = stringResource(R.string.player_theme)
             row(playerThemeTitle, "background", "player", "mesh", "gradient", "black", "oled", "simple", "blur") {
                 SettingsRow(
@@ -1201,6 +1216,21 @@ fun SettingsScreen(
                     subtitle = "saved in music/; tap to also pick a folder.",
                     value = if (folder.isEmpty()) "On" else "On + folder",
                     onClick = { picker.launch(null) },
+                )
+            }
+            row("local files stay offline", "offline", "battery", "local", "network", "lyrics") {
+                val on by com.music.bitchord.data.settings.AppSettings.offlineForLocal.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.Storage,
+                    title = "local files stay offline",
+                    subtitle = "no lyrics, cover or year lookups while a file from this device plays.",
+                    trailing = {
+                        IosSwitch(
+                            checked = on,
+                            onCheckedChange = com.music.bitchord.data.settings.AppSettings::setOfflineForLocal,
+                        )
+                    },
+                    onClick = { com.music.bitchord.data.settings.AppSettings.setOfflineForLocal(!on) },
                 )
             }
             val localMusicFolderTitle = stringResource(R.string.local_music_folder)

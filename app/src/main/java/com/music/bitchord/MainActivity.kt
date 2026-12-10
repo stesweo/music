@@ -452,8 +452,11 @@ class MainActivity : AppCompatActivity() {
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
             val composeView = LocalView.current
-            LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
+            val playerIdle by AppSettings.playerIdle.collectAsStateWithLifecycle()
+            LaunchedEffect(highPerformance, performanceRefreshRate, composeView, playerIdle) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+                // A dimmed, untouched player only needs a slow screen.
+                if (playerIdle) window.attributes = window.attributes.apply { preferredRefreshRate = 30f }
             }
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()

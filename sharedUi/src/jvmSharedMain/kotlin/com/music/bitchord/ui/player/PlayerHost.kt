@@ -275,6 +275,10 @@ interface PlayerSettingsSource {
     val hideVolumeBar: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
+    /** Dim the player when nobody touches it. */
+    val dimIdlePlayer: StateFlow<Boolean>
+    /** Tells the host the player is dimmed and idle, so it can ask for a slower screen. */
+    fun setPlayerIdle(idle: Boolean)
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>

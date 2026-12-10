@@ -408,7 +408,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             emptySet()
         }
-        val online = Connectivity.online.value
+        // With offline-for-local on, a file on the device is treated as if there were no connection.
+        val online = Connectivity.online.value && !(AppSettings.offlineForLocal.value && localUri != null)
         val key = lyricsLookupKey(
             videoId, sources, AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
             online,
