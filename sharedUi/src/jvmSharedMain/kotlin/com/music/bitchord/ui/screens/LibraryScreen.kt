@@ -678,7 +678,8 @@ private fun HomeShelf.pinnedFirst(pinned: List<String>): HomeShelf {
  * the only option that isn't alphabetical — everything else sorts on it.
  */
 private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sort) {
-    LibrarySort.DEFAULT -> this
+    // The artists page orders itself by song count before the shelf gets here.
+    LibrarySort.DEFAULT, LibrarySort.SONG_COUNT -> this
     LibrarySort.TITLE_ASC -> copy(items = items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }))
     LibrarySort.TITLE_DESC -> copy(
         items = items.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.title }),

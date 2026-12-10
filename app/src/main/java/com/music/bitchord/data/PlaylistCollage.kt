@@ -65,6 +65,8 @@ object PlaylistCollage {
         picks.forEach { (id, list) -> json.put(id, org.json.JSONArray(list)) }
         app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putString("picks", json.toString())?.apply()
         version.intValue += 1
+        // The same nudge a new artist photo gives, which the lists and pages already rebuild on.
+        LocalArtistPhotos.notifyChanged()
     }
 
     /** The cover for [browseId]: the chosen collage, else the first song's sleeve. */
@@ -84,7 +86,10 @@ object PlaylistCollage {
         if (building.add(key)) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    if (build(context, urls, file)) version.intValue += 1
+                    if (build(context, urls, file)) {
+                        version.intValue += 1
+                        LocalArtistPhotos.notifyChanged()
+                    }
                 } finally {
                     building.remove(key)
                 }
@@ -94,7 +99,9 @@ object PlaylistCollage {
     }
 
     private suspend fun build(context: Context, urls: List<String>, out: File): Boolean {
-        val tiles = urls.map { url -> load(context, url) ?: return false }
+        // A sleeve that will not load leaves its cell blank rather than losing the whole cover.
+        val tiles = urls.mapNotNull { url -> load(context, url) }
+        if (tiles.size < 2) return tiles.isNotEmpty() && false
         val canvasBitmap = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(canvasBitmap)
         val half = SIDE / 2

@@ -3236,7 +3236,13 @@ private fun BitChordApp(
                                 // when it is opened, and fill in as they are saved.
                                 val shelf = if (opened.layout == ShelfLayout.ARTISTS) {
                                     opened.copy(
-                                        items = libraryAllArtists.map { group ->
+                                        items = (
+                                            if (librarySort == LibrarySort.SONG_COUNT) {
+                                                libraryAllArtists.sortedByDescending { it.songs.size }
+                                            } else {
+                                                libraryAllArtists
+                                            }
+                                        ).map { group ->
                                             ShelfItem(group.title, group.subtitle, group.thumbnailUrl, null, group.browseId)
                                         },
                                     )
@@ -6502,6 +6508,7 @@ private fun LibrarySort.localizedLabel(): String = when (this) {
     LibrarySort.DEFAULT -> stringResource(R.string.sort_default)
     LibrarySort.TITLE_ASC -> stringResource(R.string.sort_title_ascending)
     LibrarySort.TITLE_DESC -> stringResource(R.string.sort_title_descending)
+    LibrarySort.SONG_COUNT -> stringResource(R.string.sort_song_count)
 }
 
 /**

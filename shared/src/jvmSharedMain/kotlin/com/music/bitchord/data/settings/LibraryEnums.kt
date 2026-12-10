@@ -10,6 +10,9 @@ enum class LibrarySort {
     DEFAULT,
     TITLE_ASC,
     TITLE_DESC,
+
+    /** Most songs first, read off each card's "12 songs" line (artists). */
+    SONG_COUNT,
 }
 
 /** Display mode for music lists: compact rows or grid cards. */
