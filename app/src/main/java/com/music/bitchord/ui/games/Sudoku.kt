@@ -310,12 +310,6 @@ fun SudokuHostOverlay() {
     }
 }
 
-/** The library tile that opens the game. */
-@Composable
-fun SudokuLibraryEntry() {
-    com.music.bitchord.ui.screens.SudokuShelfTile { SudokuHost.open.value = true }
-}
-
 @Composable
 private fun SudokuScreen(onClose: () -> Unit) {
     val ctx = LocalContext.current

@@ -4064,7 +4064,6 @@ private fun BitChordApp(
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
-                                    com.music.bitchord.ui.games.SudokuLibraryEntry()
                                     LibraryReplayEntry(
                                         cards = replayCards,
                                         loading = replay.loading,
@@ -4116,6 +4115,9 @@ private fun BitChordApp(
                                         navigator.push(
                                             AppRoute.LibraryShowAll(HomeShelf(YtMusicRepository.PLAYLISTS_SHELF, devicePlaylistItems)),
                                         )
+                                    },
+                                    LibrarySection("sudoku", androidx.compose.material.icons.Icons.Outlined.GridView) {
+                                        com.music.bitchord.ui.games.SudokuHost.open.value = true
                                     },
                                 ),
                                 extraContent = {
