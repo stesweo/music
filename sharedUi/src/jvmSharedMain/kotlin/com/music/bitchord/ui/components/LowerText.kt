@@ -27,6 +27,8 @@ import com.music.bitchord.data.model.ContentNames
 object LowerCase {
     const val ENABLED = true
 
+    private const val BECAUSE = "Because you have "
+
     private val joints = Regex("(\\s[•·]\\s|,\\s|;\\s|\\s&\\s|\\s-\\s|\\s/\\s|\\s[x×]\\s|\\sand\\s|\\s(?:feat|ft|with)\\.?\\s|\\n)")
 
     /**
@@ -35,6 +37,8 @@ object LowerCase {
      */
     fun of(text: String): String {
         if (ContentNames.has(text)) return text
+        // "Because you have <name>": the sentence is written small, the name as it is.
+        if (text.startsWith(BECAUSE)) return BECAUSE.lowercase() + of(text.removePrefix(BECAUSE))
         if (text.none { it.isUpperCase() }) return text
         val out = StringBuilder()
         var last = 0

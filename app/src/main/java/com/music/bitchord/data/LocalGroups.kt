@@ -99,10 +99,10 @@ object LocalGroups {
     fun songsOf(browseId: String, folderSongs: List<Song>): List<Song> {
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
-            ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
+            ALBUM -> folderSongs.filter { it.albumName.equals(group.name, ignoreCase = true) }.sortedForAlbum()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
             GENRE -> folderSongs.filter { LocalGenres.has(group.name, it) }.sortedByTitle()
-            else -> folderSongs.filter { song -> group.name in artistNames(song) }.sortedByTitle()
+            else -> folderSongs.filter { song -> artistNames(song).any { it.equals(group.name, ignoreCase = true) } }.sortedByTitle()
         }
     }
 
@@ -147,8 +147,9 @@ object LocalGroups {
         }
         val claimed = asked.mapTo(HashSet()) { it.title.lowercase(Locale.ROOT) }
         val derived = songs
-            .groupBy { it.albumName }
-            .mapNotNull { (name, group) ->
+            .groupBy { it.albumName?.lowercase(Locale.ROOT) }
+            .mapNotNull { (_, group) ->
+                val name = group.groupingBy { it.albumName }.eachCount().maxByOrNull { it.value }?.key
                 // Null is every track that never said what release it was off,
                 // and there is no row to draw for "no album" — those are the
                 // Songs tab's and nothing else's.
@@ -169,8 +170,13 @@ object LocalGroups {
      */
     fun artistsOf(folderId: String, songs: List<Song>, sort: LocalMusicSort = LocalMusicSort.TITLE_ASC): List<LocalGroup> =
         songs.flatMap { song -> artistNames(song).map { name -> name to song } }
-            .groupBy({ it.first }, { it.second })
-            .map { (name, group) -> artist(folderId, name, group.distinctBy { it.videoId }) }
+            // "ADIL", "Adil" and "adil" are one artist: grouped without regard to case, and
+            // shown as the spelling that appears most often.
+            .groupBy { it.first.lowercase(Locale.ROOT) }
+            .map { (_, pairs) ->
+                val name = pairs.groupingBy { it.first }.eachCount().maxByOrNull { it.value }!!.key
+                artist(folderId, name, pairs.map { it.second }.distinctBy { it.videoId })
+            }
             .let { artists ->
                 if (sort == LocalMusicSort.SONG_COUNT) {
                     artists.sortedWith(
