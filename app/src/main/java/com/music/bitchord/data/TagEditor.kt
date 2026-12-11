@@ -42,7 +42,7 @@ object TagEditor {
 
     private fun Throwable.where(): String =
         (message ?: this::class.java.simpleName) + " @ " +
-            stackTrace.take(4).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }
+            stackTrace.take(3).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }
 
     private fun extensionOf(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -130,8 +130,6 @@ object TagEditor {
                     art.mimeType = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
                     art.pictureType = 3
                     art.description = ""
-                    art.width = bounds.outWidth
-                    art.height = bounds.outHeight
                     tag.deleteArtworkField()
                     tag.setField(art)
                 }
