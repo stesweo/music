@@ -325,7 +325,6 @@ fun SudokuLibraryEntry() {
         Spacer(Modifier.width(16.dp))
         Column {
             Text("sudoku", color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text("five difficulties, notes, hints and best times", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
     }
 }
@@ -593,6 +592,14 @@ private fun Board(model: SudokuModel, g: GameState) {
                         if (v != 0) {
                             Text(
                                 v.toString(), fontSize = 34.sp, fontWeight = FontWeight.Light,
+                                textAlign = TextAlign.Center,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                        alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                                        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                                    ),
+                                ),
                                 color = when {
                                     wrong -> Red
                                     g.puzzle[i] != 0 -> Ink

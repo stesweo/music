@@ -115,6 +115,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -4516,7 +4517,10 @@ private fun BitChordApp(
                     // Not the wash: by the foot of the screen the page has finished
                     // easing out of it and into this, so this is what is actually
                     // under the tab bar.
-                    pageColor = chromePageColor,
+                    // Song-list pages fall to black, so the dock's fade is black too.
+                    pageColor = if (detail != null && detail.type != BrowseType.ARTIST &&
+                        MaterialTheme.colorScheme.background.luminance() < 0.3f
+                    ) Color.Black else chromePageColor,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
