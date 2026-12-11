@@ -553,6 +553,15 @@ private fun Board(model: SudokuModel, g: GameState) {
             .background(Bg)
             .drawWithContent {
                 drawContent()
+                val ow = 3.dp.toPx()
+                drawRect(
+                    Ink, topLeft = Offset(ow / 2, ow / 2),
+                    size = Size(size.width - ow, size.height - ow), style = Stroke(ow),
+                )
+            }
+            .padding(3.dp)
+            .drawWithContent {
+                drawContent()
                 val cell = size.width / 9f
                 for (k in 1..8) {
                     val thick = k % 3 == 0
@@ -561,11 +570,6 @@ private fun Board(model: SudokuModel, g: GameState) {
                     drawLine(color, Offset(k * cell, 0f), Offset(k * cell, size.height), w)
                     drawLine(color, Offset(0f, k * cell), Offset(size.width, k * cell), w)
                 }
-                val ow = 3.dp.toPx()
-                drawRect(
-                    Ink, topLeft = Offset(ow / 2, ow / 2),
-                    size = Size(size.width - ow, size.height - ow), style = Stroke(ow),
-                )
             },
     ) {
         for (r in 0 until 9) {
@@ -591,13 +595,14 @@ private fun Board(model: SudokuModel, g: GameState) {
                     ) {
                         if (v != 0) {
                             Text(
-                                v.toString(), fontSize = 34.sp, fontWeight = FontWeight.Light,
+                                v.toString(), fontSize = 30.sp, fontWeight = FontWeight.Normal,
+                                fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
                                 textAlign = TextAlign.Center,
                                 style = androidx.compose.ui.text.TextStyle(
                                     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                                         alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                                        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                                        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
                                     ),
                                 ),
                                 color = when {
