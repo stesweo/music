@@ -3694,7 +3694,7 @@ private fun BitChordApp(
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
-                                title = stringResource(R.string.listen_now),
+                                title = com.music.bitchord.ui.greeting(account?.name),
                                 onItemClick = { item, shelfTitle ->
                                     val localSong = viewModel.localHomeSong(item.videoId)
                                     val localAlbum = viewModel.localHomeGroup(item.browseId)
