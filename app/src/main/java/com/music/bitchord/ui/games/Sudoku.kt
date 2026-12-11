@@ -454,26 +454,18 @@ private fun SudokuScreen(onClose: () -> Unit) {
 
     if (g != null && g.status != PLAYING) {
         val won = g.status == WON
-        AlertDialog(
-            onDismissRequest = {},
-            containerColor = Panel,
-            title = { Text(if (won) "solved" else "game over", color = Ink) },
-            text = {
-                Text(
-                    if (won) "${g.difficulty.label} in ${clock(g.elapsed)}" +
-                        (if (model.newBest) "\nnew best time" else "") +
-                        (if (g.hints > 0) "\n${g.hints} hint" + (if (g.hints > 1) "s" else "") + " used" else "")
-                    else "three mistakes. take the last one back and carry on, or start a new game.",
-                    color = Ink,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { scope.launch { model.start(g.difficulty) } }) { Text("new game", color = Blue) }
-            },
-            dismissButton = {
-                if (won) TextButton(onClick = onClose) { Text("close", color = Blue) }
-                else TextButton(onClick = { model.secondChance() }) { Text("second chance", color = Blue) }
-            },
+        SudokuAlert(
+            title = if (won) "solved" else "game over",
+            big = if (won) clock(g.elapsed) else "$MAX_MISTAKES/$MAX_MISTAKES",
+            message = if (won) {
+                g.difficulty.label + " · score %,d".format(g.score) +
+                    (if (model.newBest) "\nnew best time" else "") +
+                    (if (g.hints > 0) "\n${g.hints} hint" + (if (g.hints > 1) "s" else "") + " used" else "")
+            } else "three mistakes. take the last one back and carry on, or start fresh.",
+            primary = if (won) "new game" else "second chance",
+            onPrimary = { if (won) scope.launch { model.start(g.difficulty) } else model.secondChance() },
+            secondary = if (won) "close" else "new game",
+            onSecondary = { if (won) onClose() else scope.launch { model.start(g.difficulty) } },
         )
     }
 }
@@ -630,6 +622,49 @@ private fun Board(model: SudokuModel, g: GameState) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** An Apple Music style alert: a rounded dark card, centred text, stacked pill buttons. */
+@Composable
+private fun SudokuAlert(
+    title: String,
+    big: String,
+    message: String,
+    primary: String,
+    onPrimary: () -> Unit,
+    secondary: String,
+    onSecondary: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFF1C1C1E)).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(title, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                big, color = if (title == "solved") Blue else Red,
+                fontSize = 46.sp, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(message, color = Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(22.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Button).clickable { onPrimary() }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(primary, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF2C2C2E)).clickable { onSecondary() }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(secondary, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium) }
         }
     }
 }

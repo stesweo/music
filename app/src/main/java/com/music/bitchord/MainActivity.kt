@@ -446,7 +446,6 @@ class MainActivity : AppCompatActivity() {
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
         setContent {
-            val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
@@ -458,10 +457,7 @@ class MainActivity : AppCompatActivity() {
                 // A dimmed, untouched player only needs a slow screen.
                 if (playerIdle) window.attributes = window.attributes.apply { preferredRefreshRate = 30f }
             }
-            val darkTheme = when (theme) {
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-            }
+            val darkTheme = true
             BitChordTheme(darkTheme = darkTheme) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
