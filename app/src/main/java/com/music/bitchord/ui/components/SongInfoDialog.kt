@@ -66,6 +66,8 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
             OnlineMetadata.stored(song)?.year ?: OnlineMetadata.fetch(song)?.also { OnlineMetadata.save(song, it) }?.year
         }.getOrNull()
     }
+    var editingTags by remember(song.videoId) { mutableStateOf(false) }
+    if (editingTags) TagEditorDialog(song) { editingTags = false }
     val creditsScroll = rememberScrollState()
     val onSurface = MaterialTheme.colorScheme.onSurface
 
@@ -164,6 +166,10 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
             AlertRule()
             if (info?.failed == true) {
                 AlertAction(label = stringResource(R.string.song_info_retry), emphasised = false, onClick = { retry++ })
+                AlertRule()
+            }
+            if (song.localUri != null) {
+                AlertAction(label = "edit tags", emphasised = false, onClick = { editingTags = true })
                 AlertRule()
             }
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)

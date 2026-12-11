@@ -201,6 +201,17 @@ object OfflinePlaylists {
         synchronized(lock) { publish(change(_playlists.value)) }
     }
 
+    /** Updates the saved copies of a song whose file tags were just edited. */
+    fun retag(localUri: String, title: String, artist: String, album: String) {
+        mutate { lists ->
+            lists.map { p ->
+                p.copy(songs = p.songs.map {
+                    if (it.localUri == localUri) it.copy(title = title, artist = artist, albumName = album.ifBlank { null }) else it
+                })
+            }
+        }
+    }
+
     /** Re-reads each song's picture — after a sharper cover was saved for one. */
     fun refreshCovers() {
         mutate { it }

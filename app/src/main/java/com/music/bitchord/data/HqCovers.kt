@@ -60,6 +60,13 @@ object HqCovers {
         }
     }
 
+    /** Drops the saved sharper cover for [song], once the file carries its own new one. */
+    fun forget(song: Song) {
+        val id = idOf(song.localUri) ?: return
+        File(dir ?: return, "$id.jpg").delete()
+        ids = ids - id
+    }
+
     /** [song] with its saved sharper cover, when there is one. */
     fun apply(song: Song): Song {
         val id = idOf(song.localUri) ?: return song

@@ -370,15 +370,6 @@ fun SongActionsMenu(
         if (song.localUri != null) {
             ActionRow(SfIcons.BarChart, "x-ray", accent = palette.accent) { showingXray = true }
             ActionRow(SfIcons.Waves, "spectrogram", accent = palette.accent) { showingSpectrogram = true }
-            val coverContext = androidx.compose.ui.platform.LocalContext.current
-            val coverScope = androidx.compose.runtime.rememberCoroutineScope()
-            ActionRow(SfIcons.Download, "get sharper cover", accent = palette.accent) {
-                android.widget.Toast.makeText(coverContext, "looking on spotify…", android.widget.Toast.LENGTH_SHORT).show()
-                coverScope.launch {
-                    val message = com.music.bitchord.data.HqCovers.refreshNow(coverContext, song)
-                    android.widget.Toast.makeText(coverContext, message, android.widget.Toast.LENGTH_LONG).show()
-                }
-            }
         }
 
         // The player's own: about the track playing right now rather than
