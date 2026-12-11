@@ -2290,6 +2290,7 @@ private fun BitChordApp(
     var downloadPendingFrom by remember { mutableStateOf<DownloadTarget?>(null) }
     com.music.bitchord.ui.components.CoverPickerHost()
     com.music.bitchord.ui.components.CollagePickerHost()
+    com.music.bitchord.ui.games.SudokuHostOverlay()
     val notifyPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* Refusing costs the progress notification, not the download. */ }

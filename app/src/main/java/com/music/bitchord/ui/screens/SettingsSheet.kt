@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
@@ -1039,6 +1040,14 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
+                )
+            }
+            row("sudoku", "sudoku", "game", "puzzle", "play") {
+                SettingsRow(
+                    icon = Icons.Rounded.GridView,
+                    title = "sudoku",
+                    subtitle = "play sudoku, five difficulties, notes, hints and best times.",
+                    onClick = { com.music.bitchord.ui.games.SudokuHost.open.value = true },
                 )
             }
             row("dim idle player", "dim", "idle", "battery", "oled", "screen") {
