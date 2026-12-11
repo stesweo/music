@@ -34,7 +34,7 @@ object LocalHome {
     fun build(songs: List<Song>, ranked: List<RankedSong>): Result {
         // Quick picks are a random sample of what is on the device, not the history.
         val picks = songs.distinctBy { it.videoId }.shuffled().take(QUICK_PICKS_LIMIT)
-        val albums = LocalGroups.albumsOf("local:all", songs, emptyList()).take(ALBUMS_LIMIT)
+        val albums = LocalGroups.albumsOf("local:all", songs, emptyList()).shuffled().take(ALBUMS_LIMIT)
         val shelves = buildList {
             if (picks.isNotEmpty()) {
                 add(

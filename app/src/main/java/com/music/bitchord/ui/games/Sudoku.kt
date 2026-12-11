@@ -20,6 +20,16 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -124,10 +134,12 @@ private class SudokuModel(val store: SudokuStore) {
     var selected by mutableStateOf(-1)
     var notesMode by mutableStateOf(false)
     var newBest by mutableStateOf(false)
+    var paused by mutableStateOf(false)
     private val history = ArrayList<Pair<IntArray, IntArray>>()
 
     suspend fun start(d: SudokuDifficulty) {
         loading = true
+        paused = false
         val (puzzle, solution) = withContext(Dispatchers.Default) { SudokuEngine.generate(d) }
         history.clear()
         selected = -1
@@ -141,7 +153,7 @@ private class SudokuModel(val store: SudokuStore) {
 
     fun tick() {
         val g = game ?: return
-        if (g.status == PLAYING) game = g.copy(elapsed = g.elapsed + 1)
+        if (g.status == PLAYING && !paused) game = g.copy(elapsed = g.elapsed + 1)
     }
 
     private fun finishIfWon(g: GameState): GameState {
@@ -221,14 +233,33 @@ private class SudokuModel(val store: SudokuStore) {
         save()
     }
 
-    fun retry() {
+    /** After three mistakes: take the last one back and carry on from just before it. */
+    fun secondChance() {
         val g = game ?: return
-        history.clear()
-        newBest = false
-        game = GameState(g.difficulty, g.puzzle, g.solution, g.puzzle.copyOf(), IntArray(81))
+        if (g.status != LOST) return
+        if (history.isNotEmpty()) {
+            val (v, n) = history.removeAt(history.lastIndex)
+            game = g.copy(values = v, notes = n, mistakes = MAX_MISTAKES - 1, status = PLAYING)
+        } else {
+            val v = g.values.copyOf()
+            for (k in 0 until 81) if (v[k] != g.solution[k]) v[k] = 0
+            game = g.copy(values = v, mistakes = MAX_MISTAKES - 1, status = PLAYING)
+        }
+        selected = -1
         save()
     }
 }
+
+private val Bg = Color(0xFFFFFFFF)
+private val Ink = Color(0xFF344861)
+private val Blue = Color(0xFF325AAF)
+private val Soft = Color(0xFFE2E8F2)
+private val Pick = Color(0xFFBBDEFB)
+private val Pink = Color(0xFFF7CED7)
+private val Red = Color(0xFFE55C6C)
+private val Muted = Color(0xFF8A97AB)
+private val ThinLine = Color(0xFFB4BDCC)
+private val Button = Color(0xFF5A7BC0)
 
 @Composable
 fun SudokuHostOverlay() {
@@ -238,8 +269,28 @@ fun SudokuHostOverlay() {
         onDismissRequest = { SudokuHost.open.value = false },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
             SudokuScreen(onClose = { SudokuHost.open.value = false })
+        }
+    }
+}
+
+/** The library row that opens the game. */
+@Composable
+fun SudokuLibraryEntry() {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .clickable { SudokuHost.open.value = true }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text("sudoku", color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text("five difficulties, notes, hints and best times", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
     }
 }
@@ -250,14 +301,13 @@ private fun SudokuScreen(onClose: () -> Unit) {
     val model = remember { SudokuModel(SudokuStore(ctx)) }
     val scope = rememberCoroutineScope()
     val g = model.game
-    val cs = MaterialTheme.colorScheme
 
     LaunchedEffect(Unit) {
         if (model.game == null) model.start(SudokuDifficulty.EASY)
     }
-    LaunchedEffect(g?.status, model.loading) {
+    LaunchedEffect(g?.status, model.loading, model.paused) {
         var n = 0
-        while (g?.status == PLAYING && !model.loading) {
+        while (g?.status == PLAYING && !model.loading && !model.paused) {
             delay(1000)
             model.tick()
             if (++n % 5 == 0) model.save()
@@ -265,28 +315,27 @@ private fun SudokuScreen(onClose: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { model.save() } }
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
         var menu by remember { mutableStateOf(false) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { onClose() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Close, contentDescription = "close", tint = cs.onSurface) }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TextButton(onClick = { menu = true }) {
-                    Text(
-                        (g?.difficulty?.label ?: "sudoku") + "  ▾",
-                        color = cs.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
-                    )
-                }
+            ) { Icon(Icons.Rounded.Close, contentDescription = "close", tint = Ink) }
+            Text("sudoku", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            Box {
+                Box(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(Button).clickable { menu = true }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) { Text("new game", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     SudokuDifficulty.entries.forEach { d ->
                         val best = model.store.best(d)
                         DropdownMenuItem(
-                            text = { Text("new " + d.label + if (best > 0) "  ·  best " + clock(best) else "") },
+                            text = { Text(d.label + if (best > 0) "  ·  best " + clock(best) else "") },
                             onClick = {
                                 menu = false
                                 scope.launch { model.start(d) }
@@ -295,104 +344,125 @@ private fun SudokuScreen(onClose: () -> Unit) {
                     }
                 }
             }
-            Text(clock(g?.elapsed ?: 0), color = cs.onSurface, fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
         }
-        Text(
-            "mistakes ${g?.mistakes ?: 0}/$MAX_MISTAKES",
-            color = if ((g?.mistakes ?: 0) > 0) cs.error else cs.onSurfaceVariant,
-            fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-        )
-
-        if (g == null || model.loading) {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                Text("making a puzzle…", color = cs.onSurfaceVariant)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Soft))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Stat("difficulty", g?.difficulty?.label ?: "", Modifier.weight(1.2f))
+            Stat("mistakes", "${g?.mistakes ?: 0}/$MAX_MISTAKES", Modifier.weight(1f))
+            Stat("time", clock(g?.elapsed ?: 0), Modifier.weight(1f))
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(Soft)
+                    .clickable { model.paused = !model.paused },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (model.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, "pause", tint = Muted)
             }
-        } else {
-            Board(model, g)
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Tool("undo", { Icon(Icons.AutoMirrored.Rounded.Undo, null, tint = cs.onSurface) }) { model.undo() }
-            Tool("erase", { Icon(Icons.AutoMirrored.Rounded.Backspace, null, tint = cs.onSurface) }) { model.erase() }
-            Tool(
-                if (model.notesMode) "notes on" else "notes off",
-                { Icon(Icons.Rounded.Edit, null, tint = if (model.notesMode) cs.primary else cs.onSurface) },
-            ) { model.notesMode = !model.notesMode }
-            Tool("hint ${MAX_HINTS - (g?.hints ?: 0)}", { Icon(Icons.Rounded.Lightbulb, null, tint = cs.onSurface) }) { model.hint() }
+        Box(Modifier.padding(horizontal = 16.dp)) {
+            if (g == null || model.loading) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                    Text("making a puzzle…", color = Muted)
+                }
+            } else if (model.paused) {
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(1f).background(Soft).clickable { model.paused = false },
+                    contentAlignment = Alignment.Center,
+                ) { Text("paused, tap to resume", color = Ink, fontSize = 18.sp) }
+            } else {
+                Board(model, g)
+            }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Tool(null, { Icon(Icons.AutoMirrored.Rounded.Undo, "undo", tint = Muted, modifier = Modifier.size(40.dp)) }) { model.undo() }
+            Tool(null, { Icon(Icons.AutoMirrored.Rounded.Backspace, "erase", tint = Muted, modifier = Modifier.size(40.dp)) }) { model.erase() }
+            Tool(if (model.notesMode) "on" else "off", { Icon(Icons.Rounded.Edit, "notes", tint = Muted, modifier = Modifier.size(40.dp)) }, model.notesMode) { model.notesMode = !model.notesMode }
+            Tool("${MAX_HINTS - (g?.hints ?: 0)}", { Icon(Icons.Rounded.Lightbulb, "hint", tint = Muted, modifier = Modifier.size(40.dp)) }, true) { model.hint() }
+        }
+
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             for (d in 1..9) {
                 val left = if (g == null) 9 else 9 - (0 until 81).count { g.values[it] == d && g.solution[it] == d }
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = left > 0) { model.place(d) }
-                        .padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        d.toString(), fontSize = 30.sp, fontWeight = FontWeight.Light,
-                        color = if (left > 0) cs.primary else cs.onSurface.copy(alpha = 0.2f),
-                    )
-                    Text(if (left > 0) left.toString() else " ", fontSize = 11.sp, color = cs.onSurfaceVariant)
-                }
+                Text(
+                    d.toString(), fontSize = 48.sp, fontWeight = FontWeight.Light, color = Blue,
+                    modifier = Modifier.weight(1f).alpha(if (left > 0) 1f else 0.2f)
+                        .clickable(enabled = left > 0) { model.place(d) },
+                    textAlign = TextAlign.Center,
+                )
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 
     if (g != null && g.status != PLAYING) {
         val won = g.status == WON
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(if (won) "solved" else "game over") },
+            containerColor = Bg,
+            title = { Text(if (won) "solved" else "game over", color = Ink) },
             text = {
                 Text(
                     if (won) "${g.difficulty.label} in ${clock(g.elapsed)}" +
                         (if (model.newBest) "\nnew best time" else "") +
                         (if (g.hints > 0) "\n${g.hints} hint" + (if (g.hints > 1) "s" else "") + " used" else "")
-                    else "three mistakes. try the same puzzle again or start a new one.",
+                    else "three mistakes. take the last one back and carry on, or start a new game.",
+                    color = Ink,
                 )
             },
             confirmButton = {
-                TextButton(onClick = { scope.launch { model.start(g.difficulty) } }) { Text("new game") }
+                TextButton(onClick = { scope.launch { model.start(g.difficulty) } }) { Text("new game", color = Blue) }
             },
             dismissButton = {
-                if (won) TextButton(onClick = onClose) { Text("close") }
-                else TextButton(onClick = { model.retry() }) { Text("retry") }
+                if (won) TextButton(onClick = onClose) { Text("close", color = Blue) }
+                else TextButton(onClick = { model.secondChance() }) { Text("second chance", color = Blue) }
             },
         )
     }
 }
 
 @Composable
-private fun Tool(label: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
-    Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+private fun Stat(label: String, value: String, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = Muted, fontSize = 15.sp)
+        Text(value, color = Muted, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun Tool(badge: String?, icon: @Composable () -> Unit, badgeOn: Boolean = false, onClick: () -> Unit) {
+    Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { onClick() }.padding(10.dp)) {
         icon()
-        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (badge != null) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp)
+                    .clip(RoundedCornerShape(50)).background(if (badgeOn) Blue else Muted)
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) { Text(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        }
     }
 }
 
 @Composable
 private fun Board(model: SudokuModel, g: GameState) {
-    val cs = MaterialTheme.colorScheme
     val sel = model.selected
     val selValue = if (sel >= 0) g.values[sel] else 0
-    val thin = cs.onSurface.copy(alpha = 0.18f)
-    val thick = cs.onSurface.copy(alpha = 0.7f)
     Column(
         Modifier.fillMaxWidth().aspectRatio(1f)
-            .clip(RoundedCornerShape(6.dp))
-            .background(cs.surfaceVariant.copy(alpha = 0.25f))
+            .background(Bg)
             .drawBehind {
                 val w = 3.dp.toPx()
-                drawLine(thick, Offset(0f, 0f), Offset(size.width, 0f), w)
-                drawLine(thick, Offset(0f, size.height), Offset(size.width, size.height), w)
-                drawLine(thick, Offset(0f, 0f), Offset(0f, size.height), w)
-                drawLine(thick, Offset(size.width, 0f), Offset(size.width, size.height), w)
-            },
+                val h = w / 2
+                drawLine(Ink, Offset(0f, h), Offset(size.width, h), w)
+                drawLine(Ink, Offset(0f, size.height - h), Offset(size.width, size.height - h), w)
+                drawLine(Ink, Offset(h, 0f), Offset(h, size.height), w)
+                drawLine(Ink, Offset(size.width - h, 0f), Offset(size.width - h, size.height), w)
+            }
+            .padding(1.5.dp),
     ) {
         for (r in 0 until 9) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -402,31 +472,30 @@ private fun Board(model: SudokuModel, g: GameState) {
                     val wrong = v != 0 && v != g.solution[i]
                     val conflict = v != 0 && (0 until 81).any { SudokuEngine.peers(i, it) && g.values[it] == v }
                     val bg: Color = when {
-                        i == sel -> cs.primary.copy(alpha = 0.35f)
-                        wrong || conflict -> cs.error.copy(alpha = 0.22f)
-                        selValue != 0 && v == selValue -> cs.primary.copy(alpha = 0.2f)
-                        sel >= 0 && SudokuEngine.peers(sel, i) -> cs.onSurface.copy(alpha = 0.08f)
+                        wrong || conflict -> Pink
+                        i == sel -> Pick
+                        selValue != 0 && v == selValue -> Pick
+                        sel >= 0 && SudokuEngine.peers(sel, i) -> Soft
                         else -> Color.Transparent
                     }
                     Box(
                         Modifier.weight(1f).fillMaxHeight().background(bg)
                             .drawBehind {
-                                val rw = if (c % 3 == 2) 2.dp.toPx() else 0.5.dp.toPx()
-                                val bw = if (r % 3 == 2) 2.dp.toPx() else 0.5.dp.toPx()
-                                drawLine(if (c % 3 == 2) thick else thin, Offset(size.width, 0f), Offset(size.width, size.height), rw)
-                                drawLine(if (r % 3 == 2) thick else thin, Offset(0f, size.height), Offset(size.width, size.height), bw)
+                                val rThick = c % 3 == 2 && c != 8
+                                val bThick = r % 3 == 2 && r != 8
+                                if (c != 8) drawLine(if (rThick) Ink else ThinLine, Offset(size.width, 0f), Offset(size.width, size.height), if (rThick) 2.dp.toPx() else 1.dp.toPx())
+                                if (r != 8) drawLine(if (bThick) Ink else ThinLine, Offset(0f, size.height), Offset(size.width, size.height), if (bThick) 2.dp.toPx() else 1.dp.toPx())
                             }
                             .clickable { model.selected = i },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (v != 0) {
                             Text(
-                                v.toString(), fontSize = 26.sp,
-                                fontWeight = if (g.puzzle[i] != 0) FontWeight.SemiBold else FontWeight.Normal,
+                                v.toString(), fontSize = 34.sp, fontWeight = FontWeight.Light,
                                 color = when {
-                                    wrong -> cs.error
-                                    g.puzzle[i] != 0 -> cs.onSurface
-                                    else -> cs.primary
+                                    wrong -> Red
+                                    g.puzzle[i] != 0 -> Ink
+                                    else -> Blue
                                 },
                             )
                         } else if (g.notes[i] != 0) {
@@ -437,7 +506,7 @@ private fun Board(model: SudokuModel, g: GameState) {
                                             val d = nr * 3 + nc + 1
                                             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                                                 if (g.notes[i] and (1 shl d) != 0) {
-                                                    Text(d.toString(), fontSize = 9.sp, color = cs.onSurfaceVariant)
+                                                    Text(d.toString(), fontSize = 10.sp, color = Muted)
                                                 }
                                             }
                                         }

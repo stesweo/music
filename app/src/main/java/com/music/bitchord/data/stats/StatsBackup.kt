@@ -23,7 +23,8 @@ import kotlinx.serialization.json.Json
  */
 object StatsBackup {
     private const val MARK = "#BITCHORD-STATS:"
-    private const val FILE_NAME = "bitchord_listening_stats.m3u"
+    private const val FILE_NAME = "hertz listening stats.m3u"
+    private const val OLD_FILE_NAME = "bitchord_listening_stats.m3u"
     private const val WAIT_MS = 120_000L
 
     private var appContext: Context? = null
@@ -83,24 +84,27 @@ object StatsBackup {
     private val musicFolder: File
         get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
 
-    private fun find(context: Context): android.net.Uri? {
+    private fun find(context: Context, name: String = FILE_NAME): android.net.Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val collection = MediaStore.Files.getContentUri("external")
         context.contentResolver.query(
             collection,
             arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?",
-            arrayOf(FILE_NAME, "Music/"),
+            arrayOf(name, "Music/"),
             "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
         )?.use { c -> if (c.moveToFirst()) return ContentUris.withAppendedId(collection, c.getLong(0)) }
         return null
     }
 
-    private fun read(context: Context): String? {
+    private fun read(context: Context): String? =
+        readNamed(context, FILE_NAME) ?: readNamed(context, OLD_FILE_NAME)
+
+    private fun readNamed(context: Context, name: String): String? {
         val viaStore = runCatching {
-            val uri = find(context) ?: return@runCatching null
+            val uri = find(context, name) ?: return@runCatching null
             context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
         }.getOrNull()
-        return viaStore ?: File(musicFolder, FILE_NAME).takeIf { it.isFile && it.canRead() }?.readText()
+        return viaStore ?: File(musicFolder, name).takeIf { it.isFile && it.canRead() }?.readText()
     }
 }

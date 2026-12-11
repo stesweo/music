@@ -4061,6 +4061,7 @@ private fun BitChordApp(
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
+                                    com.music.bitchord.ui.games.SudokuLibraryEntry()
                                     LibraryReplayEntry(
                                         cards = replayCards,
                                         loading = replay.loading,
