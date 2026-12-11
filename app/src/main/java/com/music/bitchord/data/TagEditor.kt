@@ -11,7 +11,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
-import org.jaudiotagger.tag.images.StandardArtwork
 import java.io.File
 
 /** The text tags of a song, as the editor shows them. */
@@ -32,6 +31,19 @@ data class SongTags(
  * that scoped storage leaves open.
  */
 object TagEditor {
+    init {
+        // Android has no javax.imageio; the library's own switch keeps it off that path.
+        runCatching {
+            val options = Class.forName("org.jaudiotagger.tag.TagOptionSingleton")
+                .getMethod("getInstance").invoke(null)
+            options.javaClass.getMethod("setAndroid", Boolean::class.javaPrimitiveType).invoke(options, true)
+        }
+    }
+
+    private fun Throwable.where(): String =
+        (message ?: this::class.java.simpleName) + " @ " +
+            stackTrace.take(4).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }
+
     private fun extensionOf(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) {
@@ -67,7 +79,8 @@ object TagEditor {
                 genre = f(FieldKey.GENRE),
                 track = f(FieldKey.TRACK),
             )
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            DebugLog.w("TagEditor", "read failed: ${e.where()}")
             SongTags(title = song.title, artist = song.artist, album = song.albumName.orEmpty())
         } finally {
             tmp.delete()
@@ -112,7 +125,7 @@ object TagEditor {
                 if (cover != null) {
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(cover, 0, cover.size, bounds)
-                    val art = StandardArtwork()
+                    val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew()
                     art.binaryData = cover
                     art.mimeType = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
                     art.pictureType = 3
@@ -129,7 +142,7 @@ object TagEditor {
             } catch (e: SecurityException) {
                 return@withContext "Android didn't allow changing this file."
             } catch (e: Throwable) {
-                return@withContext "Couldn't save the tags: ${e.message ?: e::class.java.simpleName}"
+                return@withContext "Couldn't save the tags: ${e.where()}"
             } finally {
                 tmp.delete()
             }
