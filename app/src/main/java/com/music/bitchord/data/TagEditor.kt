@@ -127,15 +127,26 @@ object TagEditor {
                     try {
                         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         BitmapFactory.decodeByteArray(cover, 0, cover.size, bounds)
-                        val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew()
-                        art.binaryData = cover
-                        art.mimeType = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
-                        art.pictureType = 3
-                        art.description = ""
-                        // Built before the old one goes, so a failure leaves the cover as it was.
-                        val field = tag.createField(art)
-                        tag.deleteArtworkField()
-                        tag.setField(field)
+                        val mime = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
+                        if (tag is org.jaudiotagger.tag.flac.FlacTag) {
+                            // The generic artwork path reads the picture with desktop-only code;
+                            // a FLAC picture block can be built from the bytes directly.
+                            val picture = org.jaudiotagger.audio.flac.metadatablock.MetadataBlockDataPicture(
+                                cover, 3, mime, "", bounds.outWidth, bounds.outHeight, 24, 0,
+                            )
+                            tag.deleteArtworkField()
+                            tag.setField(picture)
+                        } else {
+                            val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew()
+                            art.binaryData = cover
+                            art.mimeType = mime
+                            art.pictureType = 3
+                            art.description = ""
+                            // Built before the old one goes, so a failure leaves the cover as it was.
+                            val field = tag.createField(art)
+                            tag.deleteArtworkField()
+                            tag.setField(field)
+                        }
                     } catch (e: Throwable) {
                         coverProblem = e.where()
                     }
