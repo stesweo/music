@@ -24,6 +24,11 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -124,6 +129,12 @@ private class SudokuStore(ctx: Context) {
     fun save(g: GameState) = prefs.edit().putString("game", g.encode()).apply()
     fun best(d: SudokuDifficulty): Int = prefs.getInt("best_${d.name}", 0)
     fun setBest(d: SudokuDifficulty, t: Int) = prefs.edit().putInt("best_${d.name}", t).apply()
+    fun started(d: SudokuDifficulty) = prefs.getInt("started_${d.name}", 0)
+    fun wins(d: SudokuDifficulty) = prefs.getInt("wins_${d.name}", 0)
+    fun total(d: SudokuDifficulty) = prefs.getLong("total_${d.name}", 0L)
+    fun noteStart(d: SudokuDifficulty) = prefs.edit().putInt("started_${d.name}", started(d) + 1).apply()
+    fun noteWin(d: SudokuDifficulty, t: Int) = prefs.edit()
+        .putInt("wins_${d.name}", wins(d) + 1).putLong("total_${d.name}", total(d) + t).apply()
 }
 
 private fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
@@ -144,6 +155,7 @@ private class SudokuModel(val store: SudokuStore) {
         history.clear()
         selected = -1
         newBest = false
+        store.noteStart(d)
         game = GameState(d, puzzle, solution, puzzle.copyOf(), IntArray(81))
         loading = false
         save()
@@ -159,6 +171,7 @@ private class SudokuModel(val store: SudokuStore) {
     private fun finishIfWon(g: GameState): GameState {
         if (g.status != PLAYING) return g
         if (g.values.indices.all { g.values[it] == g.solution[it] }) {
+            store.noteWin(g.difficulty, g.elapsed)
             val best = store.best(g.difficulty)
             if (best == 0 || g.elapsed < best) {
                 store.setBest(g.difficulty, g.elapsed)
@@ -250,16 +263,17 @@ private class SudokuModel(val store: SudokuStore) {
     }
 }
 
-private val Bg = Color(0xFFFFFFFF)
-private val Ink = Color(0xFF344861)
-private val Blue = Color(0xFF325AAF)
-private val Soft = Color(0xFFE2E8F2)
-private val Pick = Color(0xFFBBDEFB)
-private val Pink = Color(0xFFF7CED7)
-private val Red = Color(0xFFE55C6C)
+private val Bg = Color(0xFF000000)
+private val Ink = Color(0xFFE6EAF2)
+private val Blue = Color(0xFF6EA8FF)
+private val Soft = Color(0xFF161B26)
+private val Pick = Color(0xFF22406E)
+private val Pink = Color(0xFF4A1C28)
+private val Red = Color(0xFFFF6B7D)
 private val Muted = Color(0xFF8A97AB)
-private val ThinLine = Color(0xFFB4BDCC)
-private val Button = Color(0xFF5A7BC0)
+private val ThinLine = Color(0xFF4A5468)
+private val Button = Color(0xFF2F4F8F)
+private val Panel = Color(0xFF12151C)
 
 @Composable
 fun SudokuHostOverlay() {
@@ -301,6 +315,11 @@ private fun SudokuScreen(onClose: () -> Unit) {
     val model = remember { SudokuModel(SudokuStore(ctx)) }
     val scope = rememberCoroutineScope()
     val g = model.game
+    var showStats by remember { mutableStateOf(false) }
+    if (showStats) {
+        StatsPage(model.store) { showStats = false }
+        return
+    }
 
     LaunchedEffect(Unit) {
         if (model.game == null) model.start(SudokuDifficulty.EASY)
@@ -326,6 +345,11 @@ private fun SudokuScreen(onClose: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Close, contentDescription = "close", tint = Ink) }
             Text("sudoku", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 8.dp))
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { showStats = true },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.BarChart, "stats", tint = Ink) }
+            Spacer(Modifier.width(8.dp))
             Box {
                 Box(
                     Modifier.clip(RoundedCornerShape(10.dp)).background(Button).clickable { menu = true }
@@ -403,7 +427,7 @@ private fun SudokuScreen(onClose: () -> Unit) {
         val won = g.status == WON
         AlertDialog(
             onDismissRequest = {},
-            containerColor = Bg,
+            containerColor = Panel,
             title = { Text(if (won) "solved" else "game over", color = Ink) },
             text = {
                 Text(
@@ -422,6 +446,43 @@ private fun SudokuScreen(onClose: () -> Unit) {
                 else TextButton(onClick = { model.secondChance() }) { Text("second chance", color = Blue) }
             },
         )
+    }
+}
+
+@Composable
+private fun StatsPage(store: SudokuStore, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { onBack() },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "back", tint = Ink) }
+            Text("sudoku stats", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+        }
+        var wins = 0
+        var started = 0
+        SudokuDifficulty.entries.forEach { wins += store.wins(it); started += store.started(it) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Stat("played", started.toString(), Modifier.weight(1f))
+            Stat("won", wins.toString(), Modifier.weight(1f))
+            Stat("win rate", if (started > 0) "${wins * 100 / started}%" else "-", Modifier.weight(1f))
+        }
+        SudokuDifficulty.entries.forEach { d ->
+            val w = store.wins(d)
+            val best = store.best(d)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(Panel).padding(16.dp),
+            ) {
+                Text(d.label, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Stat("won", "$w/${store.started(d)}", Modifier.weight(1f))
+                    Stat("best", if (best > 0) clock(best) else "-", Modifier.weight(1f))
+                    Stat("average", if (w > 0) clock((store.total(d) / w).toInt()) else "-", Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
@@ -454,15 +515,22 @@ private fun Board(model: SudokuModel, g: GameState) {
     Column(
         Modifier.fillMaxWidth().aspectRatio(1f)
             .background(Bg)
-            .drawBehind {
-                val w = 3.dp.toPx()
-                val h = w / 2
-                drawLine(Ink, Offset(0f, h), Offset(size.width, h), w)
-                drawLine(Ink, Offset(0f, size.height - h), Offset(size.width, size.height - h), w)
-                drawLine(Ink, Offset(h, 0f), Offset(h, size.height), w)
-                drawLine(Ink, Offset(size.width - h, 0f), Offset(size.width - h, size.height), w)
-            }
-            .padding(1.5.dp),
+            .drawWithContent {
+                drawContent()
+                val cell = size.width / 9f
+                for (k in 1..8) {
+                    val thick = k % 3 == 0
+                    val color = if (thick) Ink else ThinLine
+                    val w = if (thick) 2.dp.toPx() else 1.dp.toPx()
+                    drawLine(color, Offset(k * cell, 0f), Offset(k * cell, size.height), w)
+                    drawLine(color, Offset(0f, k * cell), Offset(size.width, k * cell), w)
+                }
+                val ow = 3.dp.toPx()
+                drawRect(
+                    Ink, topLeft = Offset(ow / 2, ow / 2),
+                    size = Size(size.width - ow, size.height - ow), style = Stroke(ow),
+                )
+            },
     ) {
         for (r in 0 until 9) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -479,14 +547,7 @@ private fun Board(model: SudokuModel, g: GameState) {
                         else -> Color.Transparent
                     }
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().background(bg)
-                            .drawBehind {
-                                val rThick = c % 3 == 2 && c != 8
-                                val bThick = r % 3 == 2 && r != 8
-                                if (c != 8) drawLine(if (rThick) Ink else ThinLine, Offset(size.width, 0f), Offset(size.width, size.height), if (rThick) 2.dp.toPx() else 1.dp.toPx())
-                                if (r != 8) drawLine(if (bThick) Ink else ThinLine, Offset(0f, size.height), Offset(size.width, size.height), if (bThick) 2.dp.toPx() else 1.dp.toPx())
-                            }
-                            .clickable { model.selected = i },
+                        Modifier.weight(1f).fillMaxHeight().background(bg).clickable { model.selected = i },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (v != 0) {
@@ -499,7 +560,7 @@ private fun Board(model: SudokuModel, g: GameState) {
                                 },
                             )
                         } else if (g.notes[i] != 0) {
-                            Column(Modifier.fillMaxSize().padding(2.dp)) {
+                            Column(Modifier.fillMaxSize().padding(3.dp)) {
                                 for (nr in 0 until 3) {
                                     Row(Modifier.weight(1f).fillMaxWidth()) {
                                         for (nc in 0 until 3) {

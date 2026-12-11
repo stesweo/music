@@ -678,11 +678,15 @@ object AppSettings {
      */
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
 
-    /** What the player draws: the black theme whenever the app theme is OLED. */
+    /** What the player draws: the black theme in OLED, unless the simple theme is chosen. */
     val effectivePlayerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
 
     private fun updateEffectivePlayerTheme() {
-        effectivePlayerTheme.value = if (themeMode.value == ThemeMode.OLED) PlayerTheme.BLACK else playerTheme.value
+        effectivePlayerTheme.value = when {
+            themeMode.value != ThemeMode.OLED -> playerTheme.value
+            playerTheme.value == PlayerTheme.SIMPLE -> PlayerTheme.SIMPLE
+            else -> PlayerTheme.BLACK
+        }
     }
 
     /** Restores the expanded player to the surface the listener left open. */
