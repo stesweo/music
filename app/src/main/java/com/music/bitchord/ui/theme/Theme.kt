@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
-import com.music.bitchord.data.settings.AppFont
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
@@ -33,12 +32,6 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF1C1C1E),
     onSurfaceVariant = Color(0xFF8E8E93),
     outline = Color(0xFF2C2C2E),
-)
-
-private val OledColors = DarkColors.copy(
-    surface = Color.Black,
-    surfaceVariant = Color(0xFF111113),
-    outline = Color(0xFF1C1C1E),
 )
 
 private val LightColors = lightColorScheme(
@@ -102,7 +95,7 @@ private val BitChordTypography = Typography(
 /**
  * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
  * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
- * [AppFont.LEGACY].
+ * the legacy font.
  */
 val SFProDisplayLegacy = FontFamily(
     Font(R.font.sf_pro_display_regular, FontWeight.W400),
@@ -111,19 +104,6 @@ val SFProDisplayLegacy = FontFamily(
     Font(R.font.sf_pro_display_bold, FontWeight.W700),
     Font(R.font.sf_pro_display_heavy, FontWeight.W800),
 )
-
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
-private val LegacyTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
@@ -147,22 +127,12 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    font: AppFont = AppFont.DEFAULT,
-    oled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) (if (oled) OledColors else DarkColors) else LightColors,
-        typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
-        content = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.music.bitchord.ui.theme.LocalOledBlack provides oled,
-                content = content,
-            )
-        },
+        colorScheme = if (darkTheme) DarkColors else LightColors,
+        typography = BitChordTypography,
+        content = content,
     )
 }
 

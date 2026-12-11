@@ -94,7 +94,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
@@ -567,7 +569,29 @@ fun DetailScreen(
             // dissolve, so it takes the same [ArtworkPalette.background] the
             // bars at either end of the screen are already fading into.
             val pageColor = if (isArtist) palette.wash else palette.background
-            BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
+            val darkPage = pageColor.luminance() < 0.3f
+            val tintedTop = androidx.compose.ui.graphics.lerp(palette.background, palette.accent, 0.38f)
+            BoxWithConstraints(
+                Modifier.fillMaxSize().background(pageColor).then(
+                    if (isArtist || !darkPage) Modifier else Modifier.drawBehind {
+                        // Song lists: the sleeve's colour at the top, falling to black.
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to tintedTop,
+                                0.5f to palette.background,
+                                1f to Color.Black,
+                            ),
+                        )
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(Color.White.copy(alpha = 0.12f), Color.Transparent),
+                                center = Offset(size.width * 0.85f, 0f),
+                                radius = size.width * 0.8f,
+                            ),
+                        )
+                    },
+                ),
+            ) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in
                 // landscape is the *whole* window. Straight off that width, the ratio hands back

@@ -92,6 +92,7 @@ private class GameState(
     val hints: Int = 0,
     val elapsed: Int = 0,
     val status: Int = PLAYING,
+    val score: Int = 0,
 ) {
     fun copy(
         values: IntArray = this.values,
@@ -100,12 +101,13 @@ private class GameState(
         hints: Int = this.hints,
         elapsed: Int = this.elapsed,
         status: Int = this.status,
-    ) = GameState(difficulty, puzzle, solution, values, notes, mistakes, hints, elapsed, status)
+        score: Int = this.score,
+    ) = GameState(difficulty, puzzle, solution, values, notes, mistakes, hints, elapsed, status, score)
 
     fun encode(): String = listOf(
         difficulty.name, elapsed, mistakes, hints, status,
         puzzle.joinToString(""), solution.joinToString(""), values.joinToString(""),
-        notes.joinToString(","),
+        notes.joinToString(","), score,
     ).joinToString("|")
 
     companion object {
@@ -116,6 +118,7 @@ private class GameState(
                 SudokuDifficulty.valueOf(p[0]), digits(p[5]), digits(p[6]), digits(p[7]),
                 p[8].split(",").map { it.toInt() }.toIntArray(),
                 p[2].toInt(), p[3].toInt(), p[1].toInt(), p[4].toInt(),
+                p.getOrNull(9)?.toIntOrNull() ?: 0,
             ).takeIf { it.notes.size == 81 }
         } catch (_: Exception) {
             null
@@ -129,6 +132,8 @@ private class SudokuStore(ctx: Context) {
     fun save(g: GameState) = prefs.edit().putString("game", g.encode()).apply()
     fun best(d: SudokuDifficulty): Int = prefs.getInt("best_${d.name}", 0)
     fun setBest(d: SudokuDifficulty, t: Int) = prefs.edit().putInt("best_${d.name}", t).apply()
+    fun bestScore(): Int = prefs.getInt("best_score", 0)
+    fun setBestScore(v: Int) = prefs.edit().putInt("best_score", v).apply()
     fun started(d: SudokuDifficulty) = prefs.getInt("started_${d.name}", 0)
     fun wins(d: SudokuDifficulty) = prefs.getInt("wins_${d.name}", 0)
     fun total(d: SudokuDifficulty) = prefs.getLong("total_${d.name}", 0L)
@@ -146,6 +151,9 @@ private class SudokuModel(val store: SudokuStore) {
     var notesMode by mutableStateOf(false)
     var newBest by mutableStateOf(false)
     var paused by mutableStateOf(false)
+    var flash by mutableStateOf(emptySet<Int>())
+    var flashId by mutableStateOf(0)
+    var bestScore by mutableStateOf(store.bestScore())
     private val history = ArrayList<Pair<IntArray, IntArray>>()
 
     suspend fun start(d: SudokuDifficulty) {
@@ -198,12 +206,24 @@ private class SudokuModel(val store: SudokuStore) {
             values[i] = d
             notes[i] = 0
             var mistakes = g.mistakes
+            var score = g.score
             if (d == g.solution[i]) {
                 for (j in 0 until 81) if (SudokuEngine.peers(i, j)) notes[j] = notes[j] and (1 shl d).inv()
+                val base = 100 + 35 * g.difficulty.ordinal
+                score += base
+                val done = HashSet<Int>()
+                val units = listOf(
+                    (0 until 81).filter { SudokuEngine.row(it) == SudokuEngine.row(i) },
+                    (0 until 81).filter { SudokuEngine.col(it) == SudokuEngine.col(i) },
+                    (0 until 81).filter { SudokuEngine.box(it) == SudokuEngine.box(i) },
+                )
+                for (u in units) if (u.all { values[it] == g.solution[it] }) { score += base * 3; done.addAll(u) }
+                if (done.isNotEmpty()) { flash = done; flashId++ }
             } else {
                 mistakes++
             }
-            game = finishIfWon(g.copy(values = values, notes = notes, mistakes = mistakes,
+            if (score > bestScore) { bestScore = score; store.setBestScore(score) }
+            game = finishIfWon(g.copy(values = values, notes = notes, mistakes = mistakes, score = score,
                 status = if (mistakes >= MAX_MISTAKES) LOST else PLAYING))
         }
         save()
@@ -274,6 +294,7 @@ private val Muted = Color(0xFF8A97AB)
 private val ThinLine = Color(0xFF4A5468)
 private val Button = Color(0xFF2F4F8F)
 private val Panel = Color(0xFF12151C)
+private val FlashBlue = Color(0xFF2F5FC4)
 
 @Composable
 fun SudokuHostOverlay() {
@@ -370,6 +391,15 @@ private fun SudokuScreen(onClose: () -> Unit) {
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Soft))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("best score", color = Muted, fontSize = 13.sp)
+                Text("%,d".format(model.bestScore), color = Muted, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            }
+            Text("%,d".format(g?.score ?: 0), color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f))
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -512,6 +542,13 @@ private fun Tool(badge: String?, icon: @Composable () -> Unit, badgeOn: Boolean 
 private fun Board(model: SudokuModel, g: GameState) {
     val sel = model.selected
     val selValue = if (sel >= 0) g.values[sel] else 0
+    val flashAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(model.flashId) {
+        if (model.flashId > 0) {
+            flashAlpha.snapTo(1f)
+            flashAlpha.animateTo(0f, androidx.compose.animation.core.tween(900))
+        }
+    }
     Column(
         Modifier.fillMaxWidth().aspectRatio(1f)
             .background(Bg)
@@ -546,8 +583,11 @@ private fun Board(model: SudokuModel, g: GameState) {
                         sel >= 0 && SudokuEngine.peers(sel, i) -> Soft
                         else -> Color.Transparent
                     }
+                    val shown = if (i in model.flash && flashAlpha.value > 0f)
+                        androidx.compose.ui.graphics.lerp(bg.takeIf { it != Color.Transparent } ?: Bg, FlashBlue, flashAlpha.value)
+                    else bg
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().background(bg).clickable { model.selected = i },
+                        Modifier.weight(1f).fillMaxHeight().background(shown).clickable { model.selected = i },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (v != 0) {
