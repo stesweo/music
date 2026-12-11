@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +70,7 @@ internal fun TagEditorDialog(song: Song, onDismiss: () -> Unit) {
     var searching by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(-1) }
     var pendingSave by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     androidx.compose.runtime.LaunchedEffect(song.videoId) {
         tags = TagEditor.read(context, song) ?: SongTags(song.title, song.artist, song.albumName.orEmpty())
@@ -81,12 +83,12 @@ internal fun TagEditorDialog(song: Song, onDismiss: () -> Unit) {
             val bytes = candidates.getOrNull(picked)?.let { TagEditor.download(it) }
             val problem = TagEditor.write(context, song, t, bytes)
             saving = false
-            Toast.makeText(
-                context,
-                problem ?: "saved to the file. pull down on the library to refresh it.",
-                Toast.LENGTH_LONG,
-            ).show()
-            if (problem == null) onDismiss()
+            if (problem == null) {
+                Toast.makeText(context, "saved to the file. pull down on the library to refresh it.", Toast.LENGTH_LONG).show()
+                onDismiss()
+            } else {
+                error = problem
+            }
         }
     }
 
@@ -189,6 +191,13 @@ internal fun TagEditorDialog(song: Song, onDismiss: () -> Unit) {
                     }
                     Field("genre", t.genre) { tags = t.copy(genre = it) }
                 }
+            }
+            error?.let {
+                Text(
+                    it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        .heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                )
             }
             Spacer(Modifier.height(14.dp))
             AlertRule()

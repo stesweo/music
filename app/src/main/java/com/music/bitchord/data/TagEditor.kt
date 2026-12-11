@@ -41,8 +41,8 @@ object TagEditor {
     }
 
     private fun Throwable.where(): String =
-        (message ?: this::class.java.simpleName) + " @ " +
-            stackTrace.take(3).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }
+        (this::class.java.name + ": " + (message ?: "")) + "\n  @ " +
+            stackTrace.take(8).joinToString("\n  < ") { it.className + "." + it.methodName + ":" + it.lineNumber }
 
     private fun extensionOf(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -104,6 +104,7 @@ object TagEditor {
     suspend fun write(context: Context, song: Song, tags: SongTags, cover: ByteArray?): String? =
         withContext(Dispatchers.IO) {
             val uri = song.localUri?.let(Uri::parse) ?: return@withContext "This song isn't a file on the device."
+            var coverProblem: String? = null
             val tmp = try {
                 copyToCache(context, uri)
             } catch (e: Throwable) {
@@ -123,15 +124,21 @@ object TagEditor {
                 put(FieldKey.GENRE, tags.genre)
                 put(FieldKey.TRACK, tags.track)
                 if (cover != null) {
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(cover, 0, cover.size, bounds)
-                    val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew()
-                    art.binaryData = cover
-                    art.mimeType = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
-                    art.pictureType = 3
-                    art.description = ""
-                    tag.deleteArtworkField()
-                    tag.setField(art)
+                    try {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(cover, 0, cover.size, bounds)
+                        val art = org.jaudiotagger.tag.images.ArtworkFactory.getNew()
+                        art.binaryData = cover
+                        art.mimeType = if (bounds.outMimeType == "image/png") "image/png" else "image/jpeg"
+                        art.pictureType = 3
+                        art.description = ""
+                        // Built before the old one goes, so a failure leaves the cover as it was.
+                        val field = tag.createField(art)
+                        tag.deleteArtworkField()
+                        tag.setField(field)
+                    } catch (e: Throwable) {
+                        coverProblem = e.where()
+                    }
                 }
                 audio.commit()
                 context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
@@ -159,6 +166,6 @@ object TagEditor {
             HqCovers.forget(song)
             OfflinePlaylists.retag(uri.toString(), tags.title, tags.artist, tags.album)
             LocalArtistPhotos.notifyChanged()
-            null
+            coverProblem?.let { "TAGS SAVED, BUT THE COVER FAILED:\n$it" }
         }
 }
