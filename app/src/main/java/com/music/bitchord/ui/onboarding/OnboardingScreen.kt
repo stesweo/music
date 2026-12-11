@@ -106,10 +106,11 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(PAGE_CONNECT) }
+    var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
 
+    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
     LaunchedEffect(signedIn, page) {
@@ -180,7 +181,7 @@ fun OnboardingScreen(
                         },
                     )
                     else -> ConnectPage(
-                        onBack = null,
+                        onBack = { page = PAGE_NAME },
                         onSignIn = onSignIn,
                         onSkip = onFinish,
                     )
@@ -256,12 +257,12 @@ private fun ColumnScope.NamePage(
 
 @Composable
 private fun ColumnScope.ConnectPage(
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     onSignIn: () -> Unit,
     onSkip: () -> Unit,
 ) {
     Spacer(Modifier.height(16.dp))
-    onBack?.let { BackButton(it) }
+    BackButton(onBack)
     Spacer(Modifier.height(20.dp))
     Title(stringResource(R.string.onboarding_connect_title))
     Spacer(Modifier.height(14.dp))
