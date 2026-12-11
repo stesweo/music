@@ -310,22 +310,27 @@ fun SudokuHostOverlay() {
     }
 }
 
-/** The library row that opens the game. */
+/** The library tile that opens the game, the size of the other tiles. */
 @Composable
 fun SudokuLibraryEntry() {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-            .clickable { SudokuHost.open.value = true }
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).width(150.dp)
+            .clip(RoundedCornerShape(12.dp)).clickable { SudokuHost.open.value = true },
     ) {
-        Icon(Icons.Rounded.GridView, null, tint = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text("sudoku", color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        }
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.GridView, null, tint = Color.White, modifier = Modifier.size(40.dp)) }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "sudoku", color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleMedium, maxLines = 1,
+        )
     }
 }
 
