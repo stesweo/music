@@ -41,7 +41,9 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 42
+// CI builds count up with the run number, so each APK is strictly newer than the one
+// before it: an install over the old app is then an update, never a "same version" reinstall.
+extra["bitchordVersionCode"] = 42 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
 extra["bitchordVersionName"] = "1.10"
 
 /*
