@@ -310,28 +310,10 @@ fun SudokuHostOverlay() {
     }
 }
 
-/** The library tile that opens the game, the size of the other tiles. */
+/** The library tile that opens the game. */
 @Composable
 fun SudokuLibraryEntry() {
-    Column(
-        Modifier.padding(start = 20.dp, end = 20.dp, bottom = 26.dp).width(150.dp)
-            .clip(RoundedCornerShape(12.dp)).clickable { SudokuHost.open.value = true },
-    ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))
-                .background(
-                    androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.GridView, null, tint = Color.White, modifier = Modifier.size(40.dp)) }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "sudoku", color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleMedium, maxLines = 1,
-        )
-    }
+    com.music.bitchord.ui.screens.SudokuShelfTile { SudokuHost.open.value = true }
 }
 
 @Composable

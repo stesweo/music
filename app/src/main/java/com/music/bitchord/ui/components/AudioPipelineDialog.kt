@@ -184,6 +184,16 @@ fun AudioPipelineDialog(
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    // The status bar steps aside while these stats are open.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        var c: android.content.Context = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val window = (c as? android.app.Activity)?.window
+        val controller = window?.let { androidx.core.view.WindowInsetsControllerCompat(it, it.decorView) }
+        controller?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        onDispose { controller?.show(androidx.core.view.WindowInsetsCompat.Type.statusBars()) }
+    }
     val density = LocalDensity.current
     val isReducedMotion = remember(context) {
         try {

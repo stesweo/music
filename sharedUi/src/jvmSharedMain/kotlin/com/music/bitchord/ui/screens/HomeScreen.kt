@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Storage
@@ -955,6 +956,21 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
     }
 }
 
+/** A Library tile for the sudoku game, drawn like the playlist and album tiles. */
+@Composable
+fun SudokuShelfTile(onClick: () -> Unit) {
+    Box(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 12.dp)) {
+        ShelfCard(
+            item = ShelfItem(
+                title = "sudoku", subtitle = "puzzle game", thumbnailUrl = null,
+                videoId = null, browseId = "local:sudoku",
+            ),
+            onClick = onClick,
+            modifier = Modifier.width(LIBRARY_TILE_WIDTH),
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ShelfCard(
@@ -1005,6 +1021,11 @@ internal fun ShelfCard(
                 colors = listOf(Color(0xFF42275A), Color(0xFF734B6D)),
                 trackKey = "local:cache",
                 icon = Icons.Rounded.Cached,
+            )
+            "local:sudoku" -> ServiceCard(
+                colors = listOf(Color(0xFF1E3C72), Color(0xFF2A5298)),
+                trackKey = "local:sudoku",
+                icon = Icons.Rounded.GridView,
             )
             "local:webdav" -> ServiceCard(
                 colors = listOf(Color(0xFF3A1C71), Color(0xFFD76D77)),

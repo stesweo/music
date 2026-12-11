@@ -40,7 +40,7 @@ object FineVolume {
 
     private const val PREFS = "fine_volume"
     private const val KEY_PERCENT = "percent"
-    private const val KEY_ENABLED = "dvc_enabled"
+    private const val KEY_ENABLED = "dvc_enabled_v2"
     private const val KEY_PANEL_IN_PLAYER = "panel_in_player"
     private const val KEY_CUBIC = "cubic_taper"
     private const val KEY_CEILING = "device_ceiling"
@@ -117,7 +117,7 @@ object FineVolume {
         prefs = saved
         _ceiling.value = saved.getInt(KEY_CEILING, DEFAULT_CEILING).coerceIn(10, 100)
         _percent.value = saved.getInt(KEY_PERCENT, DEFAULT_PERCENT).coerceIn(0, minOf(START_CAP, _ceiling.value))
-        _enabled.value = saved.getBoolean(KEY_ENABLED, false)
+        _enabled.value = saved.getBoolean(KEY_ENABLED, true)
         _panelInPlayer.value = saved.getBoolean(KEY_PANEL_IN_PLAYER, true)
         _cubic.value = saved.getBoolean(KEY_CUBIC, true)
         recompute()

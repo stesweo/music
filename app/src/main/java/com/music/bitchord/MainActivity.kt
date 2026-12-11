@@ -541,6 +541,13 @@ class MainActivity : AppCompatActivity() {
      * running a second tap on the widget does not rebuild anything — it arrives
      * here, and [onCreate] never runs again.
      */
+    override fun onResume() {
+        super.onResume()
+        // Storage access may have just been granted: bring the backups back if the app is empty.
+        com.music.bitchord.data.LikedBackup.restore()
+        com.music.bitchord.data.stats.StatsBackup.retryRestore()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces what getIntent() returns, so the extra this consumes is the

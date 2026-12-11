@@ -23,7 +23,8 @@ import kotlinx.serialization.json.Json
  */
 object StatsBackup {
     private const val MARK = "#BITCHORD-STATS:"
-    private const val FILE_NAME = "hertz listening stats.m3u"
+    private const val FILE_NAME = "hertz_listening_stats.m3u"
+    private const val SPACED_FILE_NAME = "hertz listening stats.m3u"
     private const val OLD_FILE_NAME = "bitchord_listening_stats.m3u"
     private const val WAIT_MS = 120_000L
 
@@ -68,9 +69,15 @@ object StatsBackup {
         }
     }
 
-    private suspend fun restoreIfEmpty(context: Context) {
+    /** Tries again once storage access may have been granted since start. */
+    fun retryRestore() {
+        val context = appContext ?: return
+        io.launch { runCatching { restoreIfEmpty(context, 0L) } }
+    }
+
+    private suspend fun restoreIfEmpty(context: Context, wait: Long = 3_000) {
         // Give the stats a moment to open their own month first.
-        delay(3_000)
+        delay(wait)
         val own = ListeningStats.exportAll()
         if (own.any { it.tracks.isNotEmpty() }) return
         val text = read(context) ?: return
@@ -98,7 +105,7 @@ object StatsBackup {
     }
 
     private fun read(context: Context): String? =
-        readNamed(context, FILE_NAME) ?: readNamed(context, OLD_FILE_NAME)
+        readNamed(context, FILE_NAME) ?: readNamed(context, SPACED_FILE_NAME) ?: readNamed(context, OLD_FILE_NAME)
 
     private fun readNamed(context: Context, name: String): String? {
         val viaStore = runCatching {

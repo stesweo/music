@@ -70,6 +70,7 @@ object LikedBackup {
 
     private fun restoreNow(): Boolean {
         val context = appContext ?: return false
+        if (OfflinePlaylists.playlists.value.any { it.songs.isNotEmpty() }) return true
         val fromFolder = runCatching {
             val tree = _folder.value.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return@runCatching false
             val file = find(context, tree) ?: return@runCatching false
