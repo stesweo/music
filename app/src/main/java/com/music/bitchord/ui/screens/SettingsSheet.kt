@@ -1851,7 +1851,6 @@ private fun PlayerTheme.description(): String = stringResource(
 )
 
 @Composable
-@Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
     when (this) {
         AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient
