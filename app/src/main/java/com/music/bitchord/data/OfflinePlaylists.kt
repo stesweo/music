@@ -357,7 +357,7 @@ fun OfflinePlaylist.toGroup(): LocalGroup = LocalGroup(
     browseId = browseId,
     title = title,
     subtitle = "",
-    thumbnailUrl = if (isLiked) null else PlaylistCollage.cover(browseId, songs),
+    thumbnailUrl = if (isLiked) PlaylistCollage.likedCover() else PlaylistCollage.cover(browseId, songs),
     type = com.music.bitchord.data.model.BrowseType.PLAYLIST,
     songs = songs,
 )

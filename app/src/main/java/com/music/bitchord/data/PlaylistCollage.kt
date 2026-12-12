@@ -73,6 +73,18 @@ object PlaylistCollage {
         onChanged?.invoke(browseId)
     }
 
+    /** The heart cover that Liked Songs wears, copied out of the app once. */
+    fun likedCover(): String? {
+        val context = app ?: return null
+        val file = File(context.filesDir, "liked_cover_v1.jpg")
+        if (!file.isFile || file.length() == 0L) {
+            runCatching {
+                context.assets.open("liked_cover.jpg").use { input -> file.outputStream().use { input.copyTo(it) } }
+            }
+        }
+        return file.takeIf { it.isFile && it.length() > 0 }?.toURI()?.toString()
+    }
+
     /** The cover for [browseId]: the chosen collage, else the first song's sleeve. */
     fun cover(browseId: String, songs: List<Song>): String? {
         version.intValue // subscribe
