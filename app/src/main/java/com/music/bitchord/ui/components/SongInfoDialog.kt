@@ -221,15 +221,6 @@ private fun SongInfoStandardRows(info: SongInfo?, song: Song, fetchedYear: Strin
                 value = value ?: unavailable.takeIf { info != null },
             )
         }
-        AlertRule(Modifier.padding(start = 16.dp))
-        SongInfoRow(
-            label = stringResource(R.string.song_info_nerd_stats),
-            value = if (nerdRows.isEmpty()) stringResource(R.string.song_info_nerd_stats_idle) else "",
-        )
-        nerdRows.forEach { (label, value) ->
-            AlertRule(Modifier.padding(start = 16.dp))
-            SongInfoRow(label = label, value = value)
-        }
     }
 }
 

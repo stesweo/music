@@ -354,26 +354,6 @@ fun SourcesScreen(
             onDisconnect = { AppSettings.clearSmb() },
         )
 
-        SettingsGroup(
-            header = stringResource(R.string.source_matching),
-            footer = stringResource(R.string.upgrade_length_slack_footer),
-        ) {
-            SliderRow(
-                icon = SfIcons.Tune,
-                title = stringResource(R.string.upgrade_length_slack),
-                subtitle = stringResource(R.string.upgrade_length_slack_subtitle),
-                value = stringResource(R.string.seconds_short, upgradeLengthSlackSeconds),
-                sliderValue = upgradeLengthSlackSeconds.toFloat(),
-                onSliderValue = {
-                    AppSettings.setUpgradeLengthSlackSeconds(it.roundToInt())
-                },
-                valueRange = AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS.toFloat()..
-                    AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS.toFloat(),
-                steps = AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS -
-                    AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS - 1,
-            )
-        }
-
         Spacer(Modifier.height(32.dp))
     }
 

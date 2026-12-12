@@ -249,20 +249,13 @@ fun SongActionsMenu(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same group.
-        if (!deviceStyle && (onRollbackToOriginal != null || onUpgradeQuality != null)) {
+        if (!deviceStyle && onRollbackToOriginal != null) {
             if (startsGroup()) IosMenuSeparator()
-            (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+            onRollbackToOriginal?.let {
                 ActionRow(
-                    icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
-                    label = stringResource(
-                        if (onRollbackToOriginal != null) {
-                            R.string.revert_to_original
-                        } else {
-                            R.string.upgrade_quality
-                        },
-                    ),
+                    icon = SfIcons.Revert,
+                    label = stringResource(R.string.revert_to_original),
                     accent = palette.accent,
-                    enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
                     onClick = it,
                 )
             }

@@ -158,6 +158,8 @@ fun LibraryScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            // The page is sized to fit; it doesn't scroll.
+            userScrollEnabled = false,
         ) {
             if (showTitle) {
                 item {
@@ -292,7 +294,7 @@ private fun LibrarySectionList(sections: List<LibrarySection>) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = 54.dp)
                     .clickable(onClick = section.onClick)
                     .padding(horizontal = PAGE_GUTTER + 4.dp),
             ) {
@@ -691,4 +693,4 @@ private fun HomeShelf.sortedForLibrary(sort: LibrarySort): HomeShelf = when (sor
 private const val PLAYLISTS = YtMusicRepository.PLAYLISTS_SHELF
 
 /** Library tiles run smaller than Home's so the page fits without scrolling. */
-internal val LIBRARY_TILE_WIDTH = 124.dp
+internal val LIBRARY_TILE_WIDTH = 108.dp
