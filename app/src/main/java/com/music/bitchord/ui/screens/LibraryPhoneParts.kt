@@ -146,6 +146,14 @@ fun LibraryReplayEntry(
     memberSince: String?,
     onOpenReplay: (ReplayStoryPage) -> Unit,
 ) {
+    if (loading || cards.isNotEmpty()) {
+        androidx.compose.material3.Text(
+            text = "listening stats",
+            style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 12.dp, bottom = 8.dp),
+        )
+    }
     if (loading) {
         ReplayCardRowSkeleton()
     } else if (cards.isNotEmpty()) {

@@ -356,6 +356,11 @@ internal fun ReplayCardRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
 ) {
     val rowState = rememberLazyListState()
+    // Wide enough that the card's own lines fit — at a fixed 200dp the 1.586:1
+    // card was only ~126dp tall and its stacked lines overran it — while the next
+    // card still peeks in from the edge so the row reads as swipeable.
+    val cardWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.78f)
+        .coerceIn(240f, 340f).dp
     LazyRow(
         modifier = modifier,
         state = rowState,
@@ -372,7 +377,7 @@ internal fun ReplayCardRow(
                 holder = holder,
                 memberSince = memberSince,
                 onClick = { onCardClick(card.page) },
-                modifier = Modifier.width(200.dp),
+                modifier = Modifier.width(cardWidth),
             )
         }
     }
